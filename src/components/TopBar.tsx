@@ -1,0 +1,23 @@
+import { SessionUser } from "@/lib/auth";
+import { logoutAction } from "@/app/actions";
+
+export default function TopBar({ session }: { session: SessionUser }) {
+  return (
+    <header className="bg-white border-b border-gray-200 shadow-sm sticky top-0 z-10">
+      <div className="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between">
+        <div className="flex flex-col">
+          <span className="font-semibold text-maroon text-sm leading-tight">SaiSeva Connect</span>
+          <span className="text-xs text-gray-500 capitalize">{session.name} • {session.role}</span>
+        </div>
+        <form action={logoutAction}>
+          <button 
+            type="submit" 
+            className="text-sm font-medium text-gray-600 hover:text-saffron transition-colors"
+          >
+            Logout
+          </button>
+        </form>
+      </div>
+    </header>
+  );
+}
