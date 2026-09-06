@@ -3,7 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useRef, useEffect } from "react";
 
-function MultiSelectCheckbox({
+export function MultiSelectCheckbox({
   label,
   options,
   selectedValues,
