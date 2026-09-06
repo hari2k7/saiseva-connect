@@ -181,7 +181,7 @@ export default function ActivityForm({ taxonomy, initialData }: ActivityFormProp
 
       <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
         <h2 className="text-xl font-semibold text-maroon mb-4">Participants</h2>
-        <div className="grid grid-cols-3 gap-4 mb-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Male Participants</label>
             <input type="number" min="0" name="male_participants" defaultValue={initialData?.male_participants || 0} className="w-full border border-gray-300 rounded p-2" />
@@ -195,7 +195,7 @@ export default function ActivityForm({ taxonomy, initialData }: ActivityFormProp
             <input type="number" min="0" name="children_participants" defaultValue={initialData?.children_participants || 0} className="w-full border border-gray-300 rounded p-2" />
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Male Sevadals</label>
             <input type="number" min="0" name="male_sevadals" defaultValue={initialData?.male_sevadals || 0} className="w-full border border-gray-300 rounded p-2" />
