@@ -19,38 +19,58 @@ export default async function ActivityDetailPage({
     redirect("/operator/activities?error=not_found");
   }
 
-  const res = await query(
-    `SELECT 
-       a.*,
-       s.name AS samithi_name,
-       w.name AS wing_name,
-       c.name AS category_name,
-       t.name AS activity_type_name,
-       u.name AS submitted_by_name
-     FROM activities a
-     JOIN samithis s ON a.samithi_id = s.id
-     JOIN wings w ON a.wing_id = w.id
-     JOIN categories c ON a.category_id = c.id
-     JOIN activity_types t ON a.activity_type_id = t.id
-     JOIN users u ON a.submitted_by = u.id
-     WHERE a.id = $1`,
-    [activityId]
-  );
+  let res;
+  let auditLogs;
+  
+  try {
+    res = await query(
+      `SELECT 
+         a.*,
+         s.name AS samithi_name,
+         w.name AS wing_name,
+         c.name AS category_name,
+         t.name AS activity_type_name,
+         u.name AS submitted_by_name
+       FROM activities a
+       JOIN samithis s ON a.samithi_id = s.id
+       JOIN wings w ON a.wing_id = w.id
+       JOIN categories c ON a.category_id = c.id
+       JOIN activity_types t ON a.activity_type_id = t.id
+       JOIN users u ON a.submitted_by = u.id
+       WHERE a.id = $1`,
+      [activityId]
+    );
 
-  if (res.length === 0) {
+    auditLogs = await query(
+      `SELECT al.id, al.action, al.created_at, al.changed_by, u.name AS user_name
+       FROM audit_log al
+       LEFT JOIN users u ON al.changed_by = u.id
+       WHERE al.entity_type = 'activity' AND al.entity_id = $1
+       ORDER BY al.created_at DESC`,
+      [activityId]
+    );
+  } catch (err) {
+    return (
+      <div className="max-w-4xl mx-auto p-4 py-8">
+        <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded shadow-sm">
+          <div className="flex items-center">
+            <svg className="h-6 w-6 text-red-500 mr-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+            <p className="text-red-700 font-medium">
+              You appear to be offline, or the connection to the server failed. Please check your network connection and try again.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!res || res.length === 0) {
     redirect("/operator/activities?error=not_found");
   }
 
   const activity = res[0];
-
-  const auditLogs = await query(
-    `SELECT al.id, al.action, al.created_at, al.changed_by, u.name AS user_name
-     FROM audit_log al
-     LEFT JOIN users u ON al.changed_by = u.id
-     WHERE al.entity_type = 'activity' AND al.entity_id = $1
-     ORDER BY al.created_at DESC`,
-    [activityId]
-  );
 
   return (
     <div className="max-w-4xl mx-auto p-4 py-8">

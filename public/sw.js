@@ -34,30 +34,47 @@ self.addEventListener('fetch', (event) => {
   // Only handle GET requests for offline caching
   if (event.request.method !== 'GET') return;
 
+  const url = new URL(event.request.url);
+
   // Don't intercept API requests for caching
-  if (event.request.url.includes('/api/')) return;
+  if (url.pathname.startsWith('/api/')) return;
 
-  event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      // Return cached response if found
-      if (cachedResponse) {
-        return cachedResponse;
-      }
+  // Identify static assets that are safe to cache
+  // This includes Next.js build assets, images, icons, manifest
+  const isStaticAsset = 
+    url.pathname.startsWith('/_next/static/') ||
+    url.pathname.match(/\.(png|jpg|jpeg|svg|ico|css|woff2?|json)$/) ||
+    PRECACHE_ASSETS.includes(url.pathname);
 
-      // Otherwise fetch from network
-      return fetch(event.request).then((networkResponse) => {
-        // Cache successful responses for future offline use
-        if (networkResponse.ok) {
-          const clonedResponse = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, clonedResponse);
-          });
+  if (isStaticAsset) {
+    // Cache-First strategy for static assets
+    event.respondWith(
+      caches.match(event.request).then((cachedResponse) => {
+        if (cachedResponse) {
+          return cachedResponse;
         }
-        return networkResponse;
-      }).catch(() => {
-        // If offline and not in cache, fallback (optional)
-        // For a full PWA you'd return an offline page here
-      });
-    })
-  );
+        return fetch(event.request).then((networkResponse) => {
+          if (networkResponse.ok) {
+            const clonedResponse = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => {
+              cache.put(event.request, clonedResponse);
+            });
+          }
+          return networkResponse;
+        }).catch((err) => {
+          throw err;
+        });
+      })
+    );
+  } else {
+    // Network-Only strategy for HTML pages and dynamic routes
+    // NEVER serve stale authenticated pages from the cache
+    event.respondWith(
+      fetch(event.request).catch((err) => {
+        // Fallback for navigation requests when offline
+        // In a real PWA you could return a precached generic offline HTML page here
+        throw err;
+      })
+    );
+  }
 });
