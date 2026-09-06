@@ -1,6 +1,7 @@
 import { requireSession } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import ActivityForm from "./ActivityForm";
 
 export default async function NewActivityPage({
@@ -63,6 +64,14 @@ export default async function NewActivityPage({
 
   return (
     <div className="max-w-4xl mx-auto p-4 py-8">
+      <div className="mb-4">
+        <Link 
+          href="/dashboard" 
+          className="text-gray-500 hover:text-gray-700 text-sm font-medium inline-flex items-center"
+        >
+          &larr; Back to Home
+        </Link>
+      </div>
       <h1 className="text-2xl font-bold text-maroon mb-6">
         {searchParams.edit ? "Edit Draft Activity" : "New Activity"}
       </h1>

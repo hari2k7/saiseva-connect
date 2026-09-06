@@ -1,0 +1,182 @@
+import { requireSession } from "@/lib/auth";
+import { query } from "@/lib/db";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+
+export default async function ActivityDetailPage({
+  params,
+}: {
+  params: { id: string };
+}) {
+  const session = requireSession();
+  
+  if (session.role === "convenor") {
+    redirect("/dashboard");
+  }
+
+  const activityId = parseInt(params.id, 10);
+  if (isNaN(activityId)) {
+    redirect("/operator/activities?error=not_found");
+  }
+
+  const res = await query(
+    `SELECT 
+       a.*,
+       s.name AS samithi_name,
+       w.name AS wing_name,
+       c.name AS category_name,
+       t.name AS activity_type_name,
+       u.name AS submitted_by_name
+     FROM activities a
+     JOIN samithis s ON a.samithi_id = s.id
+     JOIN wings w ON a.wing_id = w.id
+     JOIN categories c ON a.category_id = c.id
+     JOIN activity_types t ON a.activity_type_id = t.id
+     JOIN users u ON a.submitted_by = u.id
+     WHERE a.id = $1`,
+    [activityId]
+  );
+
+  if (res.length === 0) {
+    redirect("/operator/activities?error=not_found");
+  }
+
+  const activity = res[0];
+
+  return (
+    <div className="max-w-4xl mx-auto p-4 py-8">
+      <div className="mb-6">
+        <Link href="/operator/activities" className="text-maroon hover:underline text-sm font-medium">
+          &larr; Back to Activities
+        </Link>
+      </div>
+
+      <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+        <div className="bg-gray-50 px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900">{activity.activity_type_name}</h1>
+            <p className="text-sm text-gray-500 mt-1">{activity.samithi_name}</p>
+          </div>
+          <span className={`px-3 py-1 inline-flex text-sm leading-5 font-semibold rounded-full ${
+            activity.status === "draft" ? "bg-yellow-100 text-yellow-800" : "bg-green-100 text-green-800"
+          }`}>
+            {activity.status.toUpperCase()}
+          </span>
+        </div>
+
+        <div className="p-6 space-y-8">
+          {/* Taxonomy Section */}
+          <section>
+            <h2 className="text-lg font-semibold text-maroon border-b pb-2 mb-4">Taxonomy</h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div>
+                <dt className="text-sm font-medium text-gray-500">Wing</dt>
+                <dd className="mt-1 text-sm text-gray-900">{activity.wing_name}</dd>
+              </div>
+              <div>
+                <dt className="text-sm font-medium text-gray-500">Category</dt>
+                <dd className="mt-1 text-sm text-gray-900">{activity.category_name}</dd>
+              </div>
+              <div>
+                <dt className="text-sm font-medium text-gray-500">Activity Type</dt>
+                <dd className="mt-1 text-sm text-gray-900">{activity.activity_type_name}</dd>
+              </div>
+            </div>
+          </section>
+
+          {/* Details Section */}
+          <section>
+            <h2 className="text-lg font-semibold text-maroon border-b pb-2 mb-4">Details</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <dt className="text-sm font-medium text-gray-500">Date & Time</dt>
+                <dd className="mt-1 text-sm text-gray-900">
+                  {activity.activity_date ? new Date(activity.activity_date).toLocaleDateString() : "N/A"}
+                  {activity.activity_time ? ` at ${activity.activity_time}` : ""}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-sm font-medium text-gray-500">Location</dt>
+                <dd className="mt-1 text-sm text-gray-900">
+                  {activity.location_name || "N/A"}
+                  {activity.location_map_link && (
+                    <a href={activity.location_map_link} target="_blank" rel="noreferrer" className="block text-blue-600 hover:underline mt-1 text-xs">
+                      View Map
+                    </a>
+                  )}
+                </dd>
+              </div>
+            </div>
+          </section>
+
+          {/* Participants Section */}
+          <section>
+            <h2 className="text-lg font-semibold text-maroon border-b pb-2 mb-4">Participants & Sevadals</h2>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+              <div>
+                <dt className="text-sm font-medium text-gray-500">Male Participants</dt>
+                <dd className="mt-1 text-lg font-semibold text-gray-900">{activity.male_participants}</dd>
+              </div>
+              <div>
+                <dt className="text-sm font-medium text-gray-500">Female Participants</dt>
+                <dd className="mt-1 text-lg font-semibold text-gray-900">{activity.female_participants}</dd>
+              </div>
+              <div>
+                <dt className="text-sm font-medium text-gray-500">Children</dt>
+                <dd className="mt-1 text-lg font-semibold text-gray-900">{activity.children_participants}</dd>
+              </div>
+              <div>
+                <dt className="text-sm font-medium text-gray-500">Total Beneficiaries</dt>
+                <dd className="mt-1 text-lg font-semibold text-maroon">
+                  {(activity.male_participants || 0) + (activity.female_participants || 0) + (activity.children_participants || 0)}
+                </dd>
+              </div>
+              
+              <div>
+                <dt className="text-sm font-medium text-gray-500">Male Sevadals</dt>
+                <dd className="mt-1 text-lg font-semibold text-gray-900">{activity.male_sevadals}</dd>
+              </div>
+              <div>
+                <dt className="text-sm font-medium text-gray-500">Female Sevadals</dt>
+                <dd className="mt-1 text-lg font-semibold text-gray-900">{activity.female_sevadals}</dd>
+              </div>
+              <div className="col-span-2">
+                <dt className="text-sm font-medium text-gray-500">Total Sevadals</dt>
+                <dd className="mt-1 text-lg font-semibold text-maroon">
+                  {(activity.male_sevadals || 0) + (activity.female_sevadals || 0)}
+                </dd>
+              </div>
+            </div>
+          </section>
+
+          {/* Remarks Section */}
+          <section>
+            <h2 className="text-lg font-semibold text-maroon border-b pb-2 mb-4">Remarks</h2>
+            <p className="text-sm text-gray-900 whitespace-pre-wrap">
+              {activity.remarks || <span className="text-gray-400 italic">No remarks provided.</span>}
+            </p>
+          </section>
+          
+          {/* Metadata Section */}
+          <section className="bg-gray-50 -mx-6 -mb-6 p-6 border-t border-gray-200">
+            <h2 className="text-sm font-semibold text-gray-500 mb-4 uppercase tracking-wider">Metadata</h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-gray-600">
+              <div>
+                <span className="block font-medium text-gray-500">Submitted By</span>
+                {activity.submitted_by_name}
+              </div>
+              <div>
+                <span className="block font-medium text-gray-500">Created At</span>
+                {new Date(activity.created_at).toLocaleString()}
+              </div>
+              <div>
+                <span className="block font-medium text-gray-500">Last Updated</span>
+                {new Date(activity.updated_at).toLocaleString()}
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}
