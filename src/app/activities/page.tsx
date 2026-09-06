@@ -74,57 +74,59 @@ export default async function ActivitiesPage({
             No activities found for your Samithi.
           </div>
         ) : (
-          <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Activity</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Submitted By</th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
-              {activities.map((activity) => (
-                <tr key={activity.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    {activity.activity_date ? new Date(activity.activity_date).toLocaleDateString() : "N/A"}
-                  </td>
-                  <td className="px-6 py-4 text-sm text-gray-900">
-                    <div className="font-medium text-maroon">{activity.activity_type_name}</div>
-                    <div className="text-gray-500 text-xs">{activity.wing_name} &gt; {activity.category_name}</div>
-                    {activity.location_name && (
-                      <div className="text-gray-400 text-xs mt-1">@ {activity.location_name}</div>
-                    )}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm">
-                    <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                      activity.status === "draft" ? "bg-yellow-100 text-yellow-800" : "bg-green-100 text-green-800"
-                    }`}>
-                      {activity.status.toUpperCase()}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    {activity.submitted_by_name}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-3">
-                    {activity.status === "draft" ? (
-                      <>
-                        <Link href={`/activities/new?edit=${activity.id}`} className="text-orange-600 hover:text-orange-900">
-                          Edit Draft
-                        </Link>
-                        <DeleteButton id={activity.id} />
-                      </>
-                    ) : null}
-                    {/* Only Drafts can be deleted. Submitted activities need a retraction/correction workflow later. */}
-                    <Link href={`/activities/new?repeat=${activity.id}`} className="text-blue-600 hover:text-blue-900 ml-3">
-                      Repeat
-                    </Link>
-                  </td>
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-gray-200">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Activity</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Submitted By</th>
+                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="bg-white divide-y divide-gray-200">
+                {activities.map((activity) => (
+                  <tr key={activity.id} className="hover:bg-gray-50">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      {activity.activity_date ? new Date(activity.activity_date).toLocaleDateString() : "N/A"}
+                    </td>
+                    <td className="px-6 py-4 text-sm text-gray-900">
+                      <div className="font-medium text-maroon">{activity.activity_type_name}</div>
+                      <div className="text-gray-500 text-xs">{activity.wing_name} &gt; {activity.category_name}</div>
+                      {activity.location_name && (
+                        <div className="text-gray-400 text-xs mt-1">@ {activity.location_name}</div>
+                      )}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm">
+                      <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                        activity.status === "draft" ? "bg-yellow-100 text-yellow-800" : "bg-green-100 text-green-800"
+                      }`}>
+                        {activity.status.toUpperCase()}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      {activity.submitted_by_name}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-3">
+                      {activity.status === "draft" ? (
+                        <>
+                          <Link href={`/activities/new?edit=${activity.id}`} className="text-orange-600 hover:text-orange-900">
+                            Edit Draft
+                          </Link>
+                          <DeleteButton id={activity.id} />
+                        </>
+                      ) : null}
+                      {/* Only Drafts can be deleted. Submitted activities need a retraction/correction workflow later. */}
+                      <Link href={`/activities/new?repeat=${activity.id}`} className="text-blue-600 hover:text-blue-900 ml-3">
+                        Repeat
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
     </div>

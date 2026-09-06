@@ -2,6 +2,9 @@
 
 import { saveActivityAction } from "@/app/actions";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useFormStatus } from "react-dom";
+import { queueActivitySubmission } from "@/lib/offline";
 
 type TaxonomyItem = { id: number; name: string };
 type TaxonomyData = {
@@ -15,22 +18,24 @@ type ActivityFormProps = {
   initialData?: any;
 };
 
-import { useFormStatus } from "react-dom";
-
-function SubmitButtons({ saveDraft, submitActivity }: { saveDraft: any, submitActivity: any }) {
+function SubmitButtons({ isEditing }: { isEditing: boolean }) {
   const { pending } = useFormStatus();
 
   return (
     <div className="flex justify-end space-x-4">
       <button
-        formAction={saveDraft}
+        type="submit"
+        name="action_status"
+        value="draft"
         disabled={pending}
         className="px-6 py-2 border border-gray-300 text-gray-700 rounded hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
       >
         {pending ? "Saving..." : "Save Draft"}
       </button>
       <button
-        formAction={submitActivity}
+        type="submit"
+        name="action_status"
+        value="submitted"
         disabled={pending}
         className="px-6 py-2 bg-maroon text-white rounded hover:bg-red-900 disabled:opacity-50 disabled:cursor-not-allowed"
       >
@@ -43,17 +48,35 @@ function SubmitButtons({ saveDraft, submitActivity }: { saveDraft: any, submitAc
 export default function ActivityForm({ taxonomy, initialData }: ActivityFormProps) {
   const [wingId, setWingId] = useState<string>(initialData?.wing_id?.toString() || "");
   const [categoryId, setCategoryId] = useState<string>(initialData?.category_id?.toString() || "");
+  const router = useRouter();
 
   const filteredCategories = taxonomy.categories.filter((c) => c.wing_id.toString() === wingId);
   const filteredTypes = taxonomy.activityTypes.filter((t) => t.category_id.toString() === categoryId);
 
   const today = new Date().toISOString().split("T")[0];
 
-  const saveDraft = saveActivityAction.bind(null, "draft");
-  const submitActivity = saveActivityAction.bind(null, "submitted");
+  const handleAction = async (formData: FormData) => {
+    const status = formData.get("action_status") as "draft" | "submitted" || "submitted";
+    
+    if (!navigator.onLine) {
+      if (initialData?.id) {
+        alert("Editing requires an internet connection.");
+        return;
+      }
+      
+      const payload = Object.fromEntries(formData.entries());
+      payload.status = status;
+      await queueActivitySubmission(payload);
+      alert("Saved offline. Will sync when back online.");
+      router.push("/dashboard");
+      return;
+    }
+
+    await saveActivityAction(status, formData);
+  };
 
   return (
-    <form className="space-y-6">
+    <form action={handleAction} className="space-y-6">
       {initialData?.id && <input type="hidden" name="id" value={initialData.id} />}
       
       <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
@@ -193,7 +216,7 @@ export default function ActivityForm({ taxonomy, initialData }: ActivityFormProp
         />
       </div>
 
-      <SubmitButtons saveDraft={saveDraft} submitActivity={submitActivity} />
+      <SubmitButtons isEditing={!!initialData?.id} />
     </form>
   );
 }
