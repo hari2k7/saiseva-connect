@@ -1,0 +1,187 @@
+"use client";
+
+import { saveActivityAction } from "@/app/actions";
+import { useState } from "react";
+
+type TaxonomyItem = { id: number; name: string };
+type TaxonomyData = {
+  wings: TaxonomyItem[];
+  categories: (TaxonomyItem & { wing_id: number })[];
+  activityTypes: (TaxonomyItem & { category_id: number })[];
+};
+
+type ActivityFormProps = {
+  taxonomy: TaxonomyData;
+  initialData?: any;
+};
+
+export default function ActivityForm({ taxonomy, initialData }: ActivityFormProps) {
+  const [wingId, setWingId] = useState<string>(initialData?.wing_id?.toString() || "");
+  const [categoryId, setCategoryId] = useState<string>(initialData?.category_id?.toString() || "");
+
+  const filteredCategories = taxonomy.categories.filter((c) => c.wing_id.toString() === wingId);
+  const filteredTypes = taxonomy.activityTypes.filter((t) => t.category_id.toString() === categoryId);
+
+  const today = new Date().toISOString().split("T")[0];
+
+  const saveDraft = saveActivityAction.bind(null, "draft");
+  const submitActivity = saveActivityAction.bind(null, "submitted");
+
+  return (
+    <form className="space-y-6">
+      {initialData?.id && <input type="hidden" name="id" value={initialData.id} />}
+      
+      <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+        <h2 className="text-xl font-semibold text-maroon mb-4">Taxonomy</h2>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Wing</label>
+            <select
+              name="wing_id"
+              className="w-full border border-gray-300 rounded p-2"
+              value={wingId}
+              onChange={(e) => {
+                setWingId(e.target.value);
+                setCategoryId("");
+              }}
+              required
+            >
+              <option value="">Select Wing</option>
+              {taxonomy.wings.map((w) => (
+                <option key={w.id} value={w.id}>{w.name}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Category</label>
+            <select
+              name="category_id"
+              className="w-full border border-gray-300 rounded p-2"
+              value={categoryId}
+              onChange={(e) => setCategoryId(e.target.value)}
+              required
+              disabled={!wingId}
+            >
+              <option value="">Select Category</option>
+              {filteredCategories.map((c) => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Activity Type</label>
+            <select
+              name="activity_type_id"
+              className="w-full border border-gray-300 rounded p-2"
+              defaultValue={initialData?.activity_type_id || ""}
+              required
+              disabled={!categoryId}
+            >
+              <option value="">Select Type</option>
+              {filteredTypes.map((t) => (
+                <option key={t.id} value={t.id}>{t.name}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+        <h2 className="text-xl font-semibold text-maroon mb-4">Details</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Date</label>
+            <input
+              type="date"
+              name="activity_date"
+              max={today}
+              defaultValue={initialData?.activity_date ? new Date(initialData.activity_date).toISOString().split("T")[0] : ""}
+              className="w-full border border-gray-300 rounded p-2"
+              required
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Time</label>
+            <input
+              type="time"
+              name="activity_time"
+              defaultValue={initialData?.activity_time || ""}
+              className="w-full border border-gray-300 rounded p-2"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Location Name</label>
+            <input
+              type="text"
+              name="location_name"
+              defaultValue={initialData?.location_name || ""}
+              className="w-full border border-gray-300 rounded p-2"
+              required
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Location Map Link</label>
+            <input
+              type="url"
+              name="location_map_link"
+              defaultValue={initialData?.location_map_link || ""}
+              className="w-full border border-gray-300 rounded p-2"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+        <h2 className="text-xl font-semibold text-maroon mb-4">Participants</h2>
+        <div className="grid grid-cols-3 gap-4 mb-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Male Participants</label>
+            <input type="number" min="0" name="male_participants" defaultValue={initialData?.male_participants || 0} className="w-full border border-gray-300 rounded p-2" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Female Participants</label>
+            <input type="number" min="0" name="female_participants" defaultValue={initialData?.female_participants || 0} className="w-full border border-gray-300 rounded p-2" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Children</label>
+            <input type="number" min="0" name="children_participants" defaultValue={initialData?.children_participants || 0} className="w-full border border-gray-300 rounded p-2" />
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Male Sevadals</label>
+            <input type="number" min="0" name="male_sevadals" defaultValue={initialData?.male_sevadals || 0} className="w-full border border-gray-300 rounded p-2" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Female Sevadals</label>
+            <input type="number" min="0" name="female_sevadals" defaultValue={initialData?.female_sevadals || 0} className="w-full border border-gray-300 rounded p-2" />
+          </div>
+        </div>
+      </div>
+
+      <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+        <h2 className="text-xl font-semibold text-maroon mb-4">Remarks</h2>
+        <textarea
+          name="remarks"
+          defaultValue={initialData?.remarks || ""}
+          className="w-full border border-gray-300 rounded p-2 h-24"
+        />
+      </div>
+
+      <div className="flex justify-end space-x-4">
+        <button
+          formAction={saveDraft}
+          className="px-6 py-2 border border-gray-300 text-gray-700 rounded hover:bg-gray-50"
+        >
+          Save Draft
+        </button>
+        <button
+          formAction={submitActivity}
+          className="px-6 py-2 bg-maroon text-white rounded hover:bg-red-900"
+        >
+          Submit Activity
+        </button>
+      </div>
+    </form>
+  );
+}
