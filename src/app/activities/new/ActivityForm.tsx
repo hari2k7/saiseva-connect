@@ -15,6 +15,31 @@ type ActivityFormProps = {
   initialData?: any;
 };
 
+import { useFormStatus } from "react-dom";
+
+function SubmitButtons({ saveDraft, submitActivity }: { saveDraft: any, submitActivity: any }) {
+  const { pending } = useFormStatus();
+
+  return (
+    <div className="flex justify-end space-x-4">
+      <button
+        formAction={saveDraft}
+        disabled={pending}
+        className="px-6 py-2 border border-gray-300 text-gray-700 rounded hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        {pending ? "Saving..." : "Save Draft"}
+      </button>
+      <button
+        formAction={submitActivity}
+        disabled={pending}
+        className="px-6 py-2 bg-maroon text-white rounded hover:bg-red-900 disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        {pending ? "Submitting..." : "Submit Activity"}
+      </button>
+    </div>
+  );
+}
+
 export default function ActivityForm({ taxonomy, initialData }: ActivityFormProps) {
   const [wingId, setWingId] = useState<string>(initialData?.wing_id?.toString() || "");
   const [categoryId, setCategoryId] = useState<string>(initialData?.category_id?.toString() || "");
@@ -168,20 +193,7 @@ export default function ActivityForm({ taxonomy, initialData }: ActivityFormProp
         />
       </div>
 
-      <div className="flex justify-end space-x-4">
-        <button
-          formAction={saveDraft}
-          className="px-6 py-2 border border-gray-300 text-gray-700 rounded hover:bg-gray-50"
-        >
-          Save Draft
-        </button>
-        <button
-          formAction={submitActivity}
-          className="px-6 py-2 bg-maroon text-white rounded hover:bg-red-900"
-        >
-          Submit Activity
-        </button>
-      </div>
+      <SubmitButtons saveDraft={saveDraft} submitActivity={submitActivity} />
     </form>
   );
 }

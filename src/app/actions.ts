@@ -132,3 +132,37 @@ export async function saveActivityAction(status: "draft" | "submitted", formData
   revalidatePath("/activities");
   redirect("/activities");
 }
+
+export async function deleteActivityAction(id: number) {
+  const session = requireSession();
+
+  if (session.role !== "convenor" || !session.samithi_id) {
+    throw new Error("Only Convenors with an assigned Samithi can delete activities");
+  }
+
+  const res = await query(`SELECT samithi_id, status FROM activities WHERE id = $1`, [id]);
+  if (res.length === 0) {
+    redirect("/activities?error=not_found");
+  }
+  const existing = res[0];
+  
+  if (existing.samithi_id !== session.samithi_id) {
+    redirect("/activities?error=unauthorized");
+  }
+  if (existing.status !== "draft") {
+    redirect("/activities?error=not_a_draft");
+  }
+
+  // Log the deletion in audit_log BEFORE removing the row
+  await query(
+    `INSERT INTO audit_log (entity_type, entity_id, action, changed_by)
+     VALUES ('activity', $1, 'draft_deleted', $2)`,
+    [id, session.id]
+  );
+
+  // Delete the row
+  await query(`DELETE FROM activities WHERE id = $1`, [id]);
+
+  revalidatePath("/activities");
+  redirect("/activities");
+}

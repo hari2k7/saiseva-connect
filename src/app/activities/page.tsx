@@ -2,6 +2,7 @@ import { requireSession } from "@/lib/auth";
 import { query } from "@/lib/db";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import DeleteButton from "./DeleteButton";
 
 export default async function ActivitiesPage({
   searchParams,
@@ -33,11 +34,19 @@ export default async function ActivitiesPage({
 
   return (
     <div className="max-w-4xl mx-auto p-4 py-8">
+      <div className="mb-4">
+        <Link 
+          href="/dashboard" 
+          className="text-gray-500 hover:text-gray-700 text-sm font-medium inline-flex items-center"
+        >
+          &larr; Back to Home
+        </Link>
+      </div>
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold text-maroon">Activity History</h1>
         <Link 
           href="/activities/new" 
-          className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded shadow text-sm font-medium"
+          className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded shadow text-sm font-medium ml-4"
         >
           New Activity
         </Link>
@@ -100,11 +109,15 @@ export default async function ActivitiesPage({
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-3">
                     {activity.status === "draft" ? (
-                      <Link href={`/activities/new?edit=${activity.id}`} className="text-orange-600 hover:text-orange-900">
-                        Edit Draft
-                      </Link>
+                      <>
+                        <Link href={`/activities/new?edit=${activity.id}`} className="text-orange-600 hover:text-orange-900">
+                          Edit Draft
+                        </Link>
+                        <DeleteButton id={activity.id} />
+                      </>
                     ) : null}
-                    <Link href={`/activities/new?repeat=${activity.id}`} className="text-blue-600 hover:text-blue-900">
+                    {/* Only Drafts can be deleted. Submitted activities need a retraction/correction workflow later. */}
+                    <Link href={`/activities/new?repeat=${activity.id}`} className="text-blue-600 hover:text-blue-900 ml-3">
                       Repeat
                     </Link>
                   </td>

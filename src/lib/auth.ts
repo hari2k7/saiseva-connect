@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { query } from "./db";
 
 // ============================================================
@@ -63,6 +64,6 @@ export function getSession(): SessionUser | null {
 
 export function requireSession(): SessionUser {
   const session = getSession();
-  if (!session) throw new Error("Not authenticated");
+  if (!session) redirect("/");
   return session;
 }
