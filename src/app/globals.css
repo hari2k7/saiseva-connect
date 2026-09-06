@@ -5,3 +5,140 @@
 body {
   background-color: #f8f7f4;
 }
+
+/* Dedicated Print Stylesheet */
+@media print {
+  /* Hide navigation, sidebars, headers, and any interactive elements */
+  header, nav, form, button, .print-hidden {
+    display: none !important;
+  }
+  
+  /* Container resets */
+  @page {
+    margin: 1.5cm;
+    size: auto;
+  }
+
+  body {
+    background-color: white !important;
+    color: black !important;
+    font-size: 10pt !important;
+    line-height: 1.4 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  /* Report Cover / Header */
+  .print-report-header {
+    text-align: center;
+    margin-bottom: 25px;
+    border-bottom: 2px solid #555;
+    padding-bottom: 15px;
+  }
+  .print-report-header h1 {
+    font-size: 18pt !important;
+    font-weight: bold !important;
+    margin: 0 0 5px 0 !important;
+  }
+  .print-report-header h2 {
+    font-size: 14pt !important;
+    font-weight: 600 !important;
+    margin: 0 0 10px 0 !important;
+  }
+  .print-report-header p {
+    font-size: 11pt !important;
+    color: #333 !important;
+    margin: 2px 0 !important;
+  }
+
+  /* Summary Boxes */
+  .print-summary-grid {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 30px;
+    page-break-inside: avoid;
+  }
+  .print-summary-box {
+    border: 1px solid #aaa;
+    padding: 12px;
+    text-align: center;
+    width: 23%;
+    border-radius: 4px;
+  }
+  .print-summary-box h4 {
+    font-size: 10pt !important;
+    color: #444 !important;
+    margin: 0 0 5px 0 !important;
+    font-weight: normal !important;
+  }
+  .print-summary-box .value {
+    font-size: 18pt !important;
+    font-weight: bold !important;
+    margin: 0 0 5px 0 !important;
+  }
+  .print-summary-box .subtext {
+    font-size: 9pt !important;
+    color: #666 !important;
+  }
+
+  /* Breakdowns */
+  .print-breakdown-grid {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 30px;
+    gap: 30px;
+    page-break-inside: avoid;
+  }
+  .print-breakdown-col {
+    flex: 1;
+  }
+
+  /* Tables */
+  .print-section-title {
+    font-size: 14pt !important;
+    font-weight: bold !important;
+    margin-top: 25px !important;
+    margin-bottom: 15px !important;
+    border-bottom: 1px solid #aaa;
+    padding-bottom: 5px;
+    page-break-after: avoid;
+  }
+
+  table.print-table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    margin-bottom: 20px !important;
+    font-size: 10pt !important;
+  }
+  table.print-table th, 
+  table.print-table td {
+    border: 1px solid #aaa !important;
+    padding: 8px 10px !important;
+    text-align: left !important;
+    vertical-align: top !important;
+  }
+  table.print-table th {
+    background-color: #eee !important;
+    font-weight: bold !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  table.print-table tr {
+    page-break-inside: avoid !important;
+  }
+  
+  /* Utilities */
+  .page-break-before {
+    page-break-before: always !important;
+  }
+}
+
+@media screen {
+  .print-only {
+    display: none !important;
+  }
+}
