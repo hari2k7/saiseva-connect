@@ -1,0 +1,74 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getSession } from "@/lib/auth";
+import { query } from "@/lib/db";
+
+export async function POST(req: NextRequest) {
+  try {
+    const session = getSession();
+    
+    if (!session || session.role !== "convenor" || !session.samithi_id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+    }
+
+    const payload = await req.json();
+
+    const wingId = Number(payload.wing_id);
+    const categoryId = Number(payload.category_id);
+    const activityTypeId = Number(payload.activity_type_id);
+    const status = payload.status === "draft" ? "draft" : "submitted";
+    const activityDateStr = payload.activity_date || null;
+    
+    if (activityDateStr) {
+      const activityDate = new Date(activityDateStr);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      if (activityDate > today) {
+        return NextResponse.json({ error: "Future date not allowed" }, { status: 400 });
+      }
+    }
+
+    // Ignore payload.id and payload.samithi_id to prevent tampering during sync
+    // The requirement is that offline sync only supports new submissions, not edits.
+    
+    const insertRes = await query(
+      `INSERT INTO activities (
+         samithi_id, wing_id, category_id, activity_type_id, submitted_by, status,
+         activity_date, activity_time, location_name, location_map_link,
+         male_participants, female_participants, children_participants,
+         male_sevadals, female_sevadals, remarks, submitted_at
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING id`,
+      [
+        session.samithi_id, // Derived strictly from server session
+        wingId,
+        categoryId,
+        activityTypeId,
+        session.id,
+        status,
+        activityDateStr,
+        payload.activity_time || null,
+        payload.location_name || null,
+        payload.location_map_link || null,
+        Number(payload.male_participants || 0),
+        Number(payload.female_participants || 0),
+        Number(payload.children_participants || 0),
+        Number(payload.male_sevadals || 0),
+        Number(payload.female_sevadals || 0),
+        payload.remarks || null,
+        status === "submitted" ? new Date() : null,
+      ]
+    );
+
+    const activityIdToLog = insertRes[0].id;
+
+    await query(
+      `INSERT INTO audit_log (entity_type, entity_id, action, changed_by)
+       VALUES ('activity', $1, $2, $3)`,
+      [activityIdToLog, status === "submitted" ? "submitted" : "saved_draft", session.id]
+    );
+
+    return NextResponse.json({ success: true, id: activityIdToLog });
+  } catch (error: any) {
+    console.error("Sync API error:", error);
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+  }
+}

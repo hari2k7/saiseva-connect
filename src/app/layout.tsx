@@ -2,9 +2,13 @@ import "./globals.css";
 import { getSession } from "@/lib/auth";
 import TopBar from "@/components/TopBar";
 
+import OfflineSync from "@/components/OfflineSync";
+
 export const metadata = {
   title: "SaiSeva Connect",
   description: "Activity management and reporting platform for SSSSO Coimbatore District",
+  manifest: "/manifest.json",
+  themeColor: "#f4901e",
 };
 
 export default function RootLayout({
@@ -17,10 +21,23 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="text-gray-800 antialiased min-h-screen flex flex-col">
+        <OfflineSync />
         {session && <TopBar session={session} />}
         <main className="flex-1 w-full">
           {children}
         </main>
+        
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              if ('serviceWorker' in navigator) {
+                window.addEventListener('load', function() {
+                  navigator.serviceWorker.register('/sw.js');
+                });
+              }
+            `,
+          }}
+        />
       </body>
     </html>
   );

@@ -43,6 +43,15 @@ export default async function ActivityDetailPage({
 
   const activity = res[0];
 
+  const auditLogs = await query(
+    `SELECT al.id, al.action, al.created_at, al.changed_by, u.name AS user_name
+     FROM audit_log al
+     LEFT JOIN users u ON al.changed_by = u.id
+     WHERE al.entity_type = 'activity' AND al.entity_id = $1
+     ORDER BY al.created_at DESC`,
+    [activityId]
+  );
+
   return (
     <div className="max-w-4xl mx-auto p-4 py-8">
       <div className="mb-6">
@@ -157,8 +166,8 @@ export default async function ActivityDetailPage({
             </p>
           </section>
           
-          {/* Metadata Section */}
-          <section className="bg-gray-50 -mx-6 -mb-6 p-6 border-t border-gray-200">
+        {/* Metadata Section */}
+          <section className="bg-gray-50 -mx-6 p-6 border-t border-gray-200">
             <h2 className="text-sm font-semibold text-gray-500 mb-4 uppercase tracking-wider">Metadata</h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-gray-600">
               <div>
@@ -173,6 +182,43 @@ export default async function ActivityDetailPage({
                 <span className="block font-medium text-gray-500">Last Updated</span>
                 {new Date(activity.updated_at).toLocaleString()}
               </div>
+            </div>
+          </section>
+
+          {/* Audit Log History Section */}
+          <section className="bg-white -mx-6 -mb-6 p-6 border-t border-gray-200">
+            <h2 className="text-sm font-semibold text-gray-500 mb-4 uppercase tracking-wider">Activity History</h2>
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-gray-200 text-sm">
+                <thead className="bg-gray-50">
+                  <tr>
+                    <th className="px-4 py-2 text-left font-medium text-gray-500 uppercase tracking-wider">Action</th>
+                    <th className="px-4 py-2 text-left font-medium text-gray-500 uppercase tracking-wider">User</th>
+                    <th className="px-4 py-2 text-left font-medium text-gray-500 uppercase tracking-wider">Timestamp</th>
+                  </tr>
+                </thead>
+                <tbody className="bg-white divide-y divide-gray-200">
+                  {auditLogs.length === 0 ? (
+                    <tr>
+                      <td colSpan={3} className="px-4 py-4 text-center text-gray-500 italic">No history available</td>
+                    </tr>
+                  ) : (
+                    auditLogs.map((log: any) => (
+                      <tr key={log.id} className="hover:bg-gray-50">
+                        <td className="px-4 py-3 whitespace-nowrap text-gray-900 font-medium">
+                          {log.action.replace('_', ' ').toUpperCase()}
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap text-gray-500">
+                          {log.user_name || `User ${log.changed_by}`}
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap text-gray-500">
+                          {new Date(log.created_at).toLocaleString()}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
             </div>
           </section>
         </div>
