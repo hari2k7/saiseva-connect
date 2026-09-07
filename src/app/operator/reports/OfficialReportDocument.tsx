@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
   col5: { width: '15%' }, // Activity Type
   col6: { width: '10%' }, // Beneficiaries
   col7: { width: '15%' }, // Sevadals
-  
+
   // Grid layout for summaries
   summaryGrid: {
     flexDirection: 'row',
@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
     fontSize: 7,
     color: '#666666',
   },
-  
+
   // Breakdown Grid
   breakdownRow: {
     flexDirection: 'row',
@@ -144,7 +144,7 @@ const styles = StyleSheet.create({
     borderLeftWidth: 0,
     textAlign: 'right',
   },
-  
+
   pageNumber: {
     position: 'absolute',
     fontSize: 9,
@@ -164,8 +164,8 @@ type OfficialReportDocumentProps = {
 
 export default function OfficialReportDocument({ data, filters, filterNames }: OfficialReportDocumentProps) {
   const { summary, breakdowns, details } = data;
-  
-  const dateRangeStr = filters.startDate || filters.endDate 
+
+  const dateRangeStr = filters.startDate || filters.endDate
     ? `${filters.startDate || 'Beginning'} to ${filters.endDate || 'Present'}`
     : 'All Time';
 
@@ -178,7 +178,7 @@ export default function OfficialReportDocument({ data, filters, filterNames }: O
   return (
     <Document>
       <Page size="A4" style={styles.page}>
-        
+
         {/* COVER / HEADER SECTION */}
         <View style={styles.header}>
           <Text style={styles.orgTitle}>Sri Sathya Sai Seva Organisations - Tamil Nadu</Text>
@@ -254,7 +254,7 @@ export default function OfficialReportDocument({ data, filters, filterNames }: O
         <Text style={[styles.sectionTitle, { marginTop: 30 }]} break>
           Detailed Activities Log ({details.length} Activities)
         </Text>
-        
+
         <View style={{ flexDirection: 'column' }}>
           {details.map((activity: any, index: number) => {
             const dateStr = activity.activity_date ? new Date(activity.activity_date).toLocaleDateString() : 'N/A';
@@ -269,7 +269,7 @@ export default function OfficialReportDocument({ data, filters, filterNames }: O
                     {activity.wing_name} &gt; {activity.category_name} &gt; {activity.activity_type_name}
                   </Text>
                 </View>
-                
+
                 {/* Meta details */}
                 <View style={{ flexDirection: 'row', marginBottom: 4, paddingHorizontal: 6 }}>
                   <Text style={{ flex: 1 }}>
@@ -306,7 +306,7 @@ export default function OfficialReportDocument({ data, filters, filterNames }: O
               </View>
             );
           })}
-          
+
           {details.length === 0 && (
             <View style={{ padding: 10, textAlign: 'center' }}>
               <Text>No activities found matching these criteria.</Text>
@@ -318,7 +318,7 @@ export default function OfficialReportDocument({ data, filters, filterNames }: O
         <Text style={styles.pageNumber} render={({ pageNumber, totalPages }) => (
           `Page ${pageNumber} of ${totalPages}`
         )} fixed />
-        
+
       </Page>
     </Document>
   );

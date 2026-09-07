@@ -3,10 +3,11 @@ import { getSession } from "@/lib/auth";
 import TopBar from "@/components/TopBar";
 
 import OfflineSync from "@/components/OfflineSync";
+import { Metadata } from "next";
 
-export const metadata = {
-  title: "SaiSeva Connect",
-  description: "Activity management and reporting platform for SSSSO Coimbatore District",
+export const metadata: Metadata = {
+  title: "Sri Sathya Sai Seva Organisations — Coimbatore District",
+  description: "Manage activities, reports, and taxonomy for Sri Sathya Sai Seva Organisations",
   manifest: "/manifest.json",
   themeColor: "#f4901e",
 };

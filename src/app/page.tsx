@@ -8,7 +8,7 @@ export default function LoginPage({
   searchParams: { error?: string };
 }) {
   const session = getSession();
-  
+
   if (session) {
     if (session.role === "convenor") {
       redirect("/dashboard");
@@ -18,10 +18,16 @@ export default function LoginPage({
   }
 
   return (
-    <div className="max-w-md mx-auto p-4 flex flex-col justify-center min-h-[calc(100vh-3.5rem)]">
+    <div className="max-w-xl mx-auto p-4 flex flex-col justify-center min-h-[calc(100vh-3.5rem)]">
       <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
         <div className="text-center mb-6">
-          <h1 className="text-2xl font-bold text-maroon">SaiSeva Connect</h1>
+          <h1 className="text-xl sm:text-2xl font-bold text-maroon">
+            <span className="whitespace-nowrap">
+              Sri Sathya Sai Seva Organisations
+            </span>
+            <br />
+            Coimbatore District
+          </h1>
           <p className="text-gray-500 mt-1">Please sign in to continue</p>
         </div>
 

@@ -1,7 +1,6 @@
-const CACHE_NAME = 'saiseva-cache-v1';
+const CACHE_NAME = 'saiseva-cache-v2';
 
 const PRECACHE_ASSETS = [
-  '/',
   '/manifest.json',
   '/icon.svg',
 ];
