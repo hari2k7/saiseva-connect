@@ -1,6 +1,7 @@
 import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { loginAction } from "./actions";
+import InstallBanner from "@/components/InstallBanner";
 
 export default function LoginPage({
   searchParams,
@@ -78,6 +79,8 @@ export default function LoginPage({
             Sign In
           </button>
         </form>
+
+        <InstallBanner />
       </div>
     </div>
   );
