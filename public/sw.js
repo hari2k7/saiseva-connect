@@ -1,4 +1,4 @@
-const CACHE_NAME = 'saiseva-cache-v4';
+const CACHE_NAME = 'saiseva-cache-v5';
 
 const PRECACHE_ASSETS = [
   '/manifest.json',
@@ -29,13 +29,12 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  // Only handle GET requests for offline caching
-  if (event.request.method !== 'GET') return;
-
   const url = new URL(event.request.url);
 
-  // Don't intercept API requests for caching
-  if (url.pathname.startsWith('/api/')) return;
+  // EXPLICIT BYPASS: Never intercept non-GET requests or API routes
+  if (event.request.method !== 'GET' || url.pathname.startsWith('/api/')) {
+    return; // Returns immediately, allowing the browser to handle the fetch natively
+  }
 
   // Identify static assets that are safe to cache
   // This includes Next.js build assets, images, icons, manifest
