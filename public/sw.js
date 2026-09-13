@@ -1,8 +1,7 @@
-const CACHE_NAME = 'saiseva-cache-v3';
+const CACHE_NAME = 'saiseva-cache-v4';
 
 const PRECACHE_ASSETS = [
   '/manifest.json',
-  '/icon.svg',
 ];
 
 self.addEventListener('install', (event) => {
@@ -61,7 +60,8 @@ self.addEventListener('fetch', (event) => {
           }
           return networkResponse;
         }).catch((err) => {
-          throw err;
+          console.error("Network fetch failed, returning 503:", err);
+          return new Response('Network error occurred', { status: 503, statusText: 'Service Unavailable' });
         });
       })
     );
@@ -71,8 +71,12 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(event.request).catch((err) => {
         // Fallback for navigation requests when offline
-        // In a real PWA you could return a precached generic offline HTML page here
-        throw err;
+        console.error("Network fetch failed for dynamic route, returning 503:", err);
+        return new Response('You are offline. Please reconnect to the internet.', { 
+          status: 503, 
+          statusText: 'Service Unavailable',
+          headers: new Headers({ 'Content-Type': 'text/plain' })
+        });
       })
     );
   }
