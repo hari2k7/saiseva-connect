@@ -4,6 +4,9 @@ import React from 'react';
 import OfficialReportDocument from '@/app/operator/reports/OfficialReportDocument';
 import { generateReportAction, exportReportAction, ReportFilters } from '@/app/operator/reports/actions';
 
+export const runtime = 'nodejs';
+export const maxDuration = 60; // Max allowed for Vercel Hobby, helps with large PDF generation
+
 function nodeStreamToWebStream(nodeStream: NodeJS.ReadableStream): ReadableStream {
   return new ReadableStream({
     start(controller) {
