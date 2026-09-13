@@ -1,7 +1,7 @@
 import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { loginAction } from "./actions";
-import InstallBanner from "@/components/InstallBanner";
+import InstallAppButton from "@/components/InstallAppButton";
 
 export default function LoginPage({
   searchParams,
@@ -80,7 +80,9 @@ export default function LoginPage({
           </button>
         </form>
 
-        <InstallBanner />
+        <div className="mt-6 flex justify-center">
+          <InstallAppButton />
+        </div>
       </div>
     </div>
   );

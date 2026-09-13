@@ -1,5 +1,6 @@
 import { SessionUser } from "@/lib/auth";
 import { logoutAction } from "@/app/actions";
+import InstallAppButton from "./InstallAppButton";
 
 export default function TopBar({ session }: { session: SessionUser }) {
   return (
@@ -10,14 +11,17 @@ export default function TopBar({ session }: { session: SessionUser }) {
           <span className="font-semibold text-maroon text-sm leading-tight sm:hidden">SSSSO Coimbatore</span>
           <span className="text-xs text-gray-500 capitalize">{session.name} • {session.role}</span>
         </div>
-        <form action={logoutAction}>
-          <button 
-            type="submit" 
-            className="text-sm font-medium text-gray-600 hover:text-saffron transition-colors"
-          >
-            Logout
-          </button>
-        </form>
+        <div className="flex items-center gap-4">
+          <InstallAppButton />
+          <form action={logoutAction}>
+            <button 
+              type="submit" 
+              className="text-sm font-medium text-gray-600 hover:text-saffron transition-colors"
+            >
+              Logout
+            </button>
+          </form>
+        </div>
       </div>
     </header>
   );
