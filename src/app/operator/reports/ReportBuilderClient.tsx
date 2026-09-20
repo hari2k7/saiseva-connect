@@ -12,6 +12,7 @@ type ReportBuilderClientProps = {
   activityTypes: any[];
   samithis: any[];
   savedReports: any[];
+  isConvenorMode?: boolean;
 };
 
 export default function ReportBuilderClient({
@@ -20,6 +21,7 @@ export default function ReportBuilderClient({
   activityTypes,
   samithis,
   savedReports,
+  isConvenorMode = false,
 }: ReportBuilderClientProps) {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
@@ -323,12 +325,14 @@ export default function ReportBuilderClient({
         <div>
           <h3 className="text-lg font-medium text-gray-900 mb-2">Filters</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <MultiSelectCheckbox
-              label="Samithis"
-              options={samithis}
-              selectedValues={selectedSamithis}
-              onChange={setSelectedSamithis}
-            />
+            {!isConvenorMode && (
+              <MultiSelectCheckbox
+                label="Samithis"
+                options={samithis}
+                selectedValues={selectedSamithis}
+                onChange={setSelectedSamithis}
+              />
+            )}
             <MultiSelectCheckbox
               label="Wings"
               options={wings}

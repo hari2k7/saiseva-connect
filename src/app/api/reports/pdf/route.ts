@@ -3,6 +3,8 @@ import { renderToStream } from '@react-pdf/renderer';
 import React from 'react';
 import OfficialReportDocument from '@/app/operator/reports/OfficialReportDocument';
 import { generateReportAction, exportReportAction, ReportFilters } from '@/app/operator/reports/actions';
+import { requireSession } from '@/lib/auth';
+import { query } from '@/lib/db';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60; // Max allowed for Vercel Hobby, helps with large PDF generation
@@ -25,8 +27,18 @@ function nodeStreamToWebStream(nodeStream: NodeJS.ReadableStream): ReadableStrea
 
 export async function POST(request: Request) {
   try {
+    const session = requireSession();
+    
     const body = await request.json();
     const { filters, filterNames } = body as { filters: ReportFilters, filterNames: any };
+
+    if (session.role === "convenor" && session.samithi_id) {
+      // Fetch the actual Samithi name to enforce it on the PDF header, ignoring tampered client input
+      const samithiRes = await query(`SELECT name FROM samithis WHERE id = $1`, [session.samithi_id]);
+      if (samithiRes.length > 0) {
+        filterNames.samithis = [samithiRes[0].name];
+      }
+    }
 
     // Get summary and breakdowns (we don't care about the details array here, so limit = 1)
     const reportData = await generateReportAction(filters, 1, 1);

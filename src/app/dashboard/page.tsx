@@ -40,7 +40,7 @@ export default async function DashboardPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         <Link href="/activities/new" className="bg-white p-6 rounded-lg shadow-sm border border-gray-200 hover:border-maroon hover:shadow-md transition-all group">
           <h2 className="text-lg font-semibold text-gray-900 group-hover:text-maroon mb-2">Add Activity</h2>
           <p className="text-sm text-gray-500">Submit a new activity report for your Samithi.</p>
@@ -48,6 +48,10 @@ export default async function DashboardPage() {
         <Link href="/activities" className="bg-white p-6 rounded-lg shadow-sm border border-gray-200 hover:border-maroon hover:shadow-md transition-all group">
           <h2 className="text-lg font-semibold text-gray-900 group-hover:text-maroon mb-2">View History</h2>
           <p className="text-sm text-gray-500">View previously submitted and drafted activities.</p>
+        </Link>
+        <Link href="/dashboard/reports" className="bg-white p-6 rounded-lg shadow-sm border border-gray-200 hover:border-maroon hover:shadow-md transition-all group">
+          <h2 className="text-lg font-semibold text-gray-900 group-hover:text-maroon mb-2">Build Report</h2>
+          <p className="text-sm text-gray-500">Generate and export activity reports for your Samithi.</p>
         </Link>
       </div>
     </div>

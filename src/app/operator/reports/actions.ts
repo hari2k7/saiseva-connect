@@ -15,8 +15,10 @@ export type ReportFilters = {
 
 export async function generateReportAction(filters: ReportFilters, page = 1, limit = 20) {
   const session = requireSession();
-  if (session.role === "convenor") {
-    throw new Error("Unauthorized");
+  if (session.role === "convenor" && session.samithi_id) {
+    // Forcefully override samithiIds to the Convenor's own Samithi.
+    // TODO: If a Convenor is ever assigned multiple Samithis, this single-value override logic needs revisiting to support an array of authorized IDs.
+    filters.samithiIds = [session.samithi_id];
   }
 
   const { startDate, endDate, samithiIds, wingIds, categoryIds, activityTypeIds } = filters;
@@ -207,8 +209,10 @@ export async function generateReportAction(filters: ReportFilters, page = 1, lim
 
 export async function exportReportAction(filters: ReportFilters) {
   const session = requireSession();
-  if (session.role === "convenor") {
-    throw new Error("Unauthorized");
+  if (session.role === "convenor" && session.samithi_id) {
+    // Forcefully override samithiIds to the Convenor's own Samithi.
+    // TODO: If a Convenor is ever assigned multiple Samithis, this single-value override logic needs revisiting to support an array of authorized IDs.
+    filters.samithiIds = [session.samithi_id];
   }
 
   const { startDate, endDate, samithiIds, wingIds, categoryIds, activityTypeIds } = filters;
@@ -291,8 +295,10 @@ export async function exportReportAction(filters: ReportFilters) {
 
 export async function saveReportConfigAction(name: string, filters: ReportFilters) {
   const session = requireSession();
-  if (session.role === "convenor") {
-    throw new Error("Unauthorized");
+  if (session.role === "convenor" && session.samithi_id) {
+    // Forcefully override samithiIds to the Convenor's own Samithi before saving the config.
+    // TODO: If a Convenor is ever assigned multiple Samithis, this single-value override logic needs revisiting to support an array of authorized IDs.
+    filters.samithiIds = [session.samithi_id];
   }
 
   await query(
