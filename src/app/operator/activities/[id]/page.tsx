@@ -2,6 +2,7 @@ import { requireSession } from "@/lib/auth";
 import { query } from "@/lib/db";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { FIELD_LABELS } from "@/lib/labels";
 
 export default async function ActivityDetailPage({
   params,
@@ -140,33 +141,33 @@ export default async function ActivityDetailPage({
 
           {/* Participants Section */}
           <section>
-            <h2 className="text-lg font-semibold text-maroon border-b pb-2 mb-4">Participants & Sevadals</h2>
+            <h2 className="text-lg font-semibold text-maroon border-b pb-2 mb-4">Beneficiaries & Sevadals</h2>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
               <div>
-                <dt className="text-sm font-medium text-gray-500">Male Participants</dt>
+                <dt className="text-sm font-medium text-gray-500">{FIELD_LABELS.male_participants}</dt>
                 <dd className="mt-1 text-lg font-semibold text-gray-900">{activity.male_participants}</dd>
               </div>
               <div>
-                <dt className="text-sm font-medium text-gray-500">Female Participants</dt>
+                <dt className="text-sm font-medium text-gray-500">{FIELD_LABELS.female_participants}</dt>
                 <dd className="mt-1 text-lg font-semibold text-gray-900">{activity.female_participants}</dd>
               </div>
               <div>
-                <dt className="text-sm font-medium text-gray-500">Children</dt>
+                <dt className="text-sm font-medium text-gray-500">{FIELD_LABELS.children_participants}</dt>
                 <dd className="mt-1 text-lg font-semibold text-gray-900">{activity.children_participants}</dd>
               </div>
               <div>
-                <dt className="text-sm font-medium text-gray-500">Total Beneficiaries</dt>
+                <dt className="text-sm font-medium text-gray-500">{FIELD_LABELS.total_beneficiaries}</dt>
                 <dd className="mt-1 text-lg font-semibold text-maroon">
                   {(activity.male_participants || 0) + (activity.female_participants || 0) + (activity.children_participants || 0)}
                 </dd>
               </div>
               
               <div>
-                <dt className="text-sm font-medium text-gray-500">Male Sevadals</dt>
+                <dt className="text-sm font-medium text-gray-500">{FIELD_LABELS.male_sevadals}</dt>
                 <dd className="mt-1 text-lg font-semibold text-gray-900">{activity.male_sevadals}</dd>
               </div>
               <div>
-                <dt className="text-sm font-medium text-gray-500">Female Sevadals</dt>
+                <dt className="text-sm font-medium text-gray-500">{FIELD_LABELS.female_sevadals}</dt>
                 <dd className="mt-1 text-lg font-semibold text-gray-900">{activity.female_sevadals}</dd>
               </div>
               <div className="col-span-2">

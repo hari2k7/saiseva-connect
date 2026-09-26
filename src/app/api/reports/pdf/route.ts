@@ -3,7 +3,7 @@ import { renderToStream } from '@react-pdf/renderer';
 import React from 'react';
 import OfficialReportDocument from '@/app/operator/reports/OfficialReportDocument';
 import { generateReportAction, exportReportAction, ReportFilters } from '@/app/operator/reports/actions';
-import { requireSession } from '@/lib/auth';
+import { getSession } from '@/lib/auth';
 import { query } from '@/lib/db';
 
 export const runtime = 'nodejs';
@@ -27,7 +27,10 @@ function nodeStreamToWebStream(nodeStream: NodeJS.ReadableStream): ReadableStrea
 
 export async function POST(request: Request) {
   try {
-    const session = requireSession();
+    const session = getSession();
+    if (!session) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
     
     const body = await request.json();
     const { filters, filterNames } = body as { filters: ReportFilters, filterNames: any };
@@ -46,10 +49,14 @@ export async function POST(request: Request) {
     // Get full unpaginated details
     const fullDetails = await exportReportAction(filters);
 
+    if (!reportData.success) {
+      throw new Error("Failed to fetch report summary");
+    }
+
     const fullData = {
       summary: reportData.summary,
       breakdowns: reportData.breakdowns,
-      details: fullDetails
+      details: fullDetails || []
     };
 
     // Render PDF to a Node stream
@@ -70,7 +77,10 @@ export async function POST(request: Request) {
         'Content-Disposition': 'attachment; filename="Official_Activity_Report.pdf"',
       },
     });
-  } catch (error) {
+  } catch (error: any) {
+    if (error?.digest?.startsWith('NEXT_REDIRECT')) {
+      throw error;
+    }
     console.error("PDF Generation Error:", error);
     return NextResponse.json({ error: 'Failed to generate PDF' }, { status: 500 });
   }

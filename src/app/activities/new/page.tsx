@@ -15,52 +15,77 @@ export default async function NewActivityPage({
     redirect("/");
   }
 
-  // Fetch active taxonomy
-  const wings = await query(`SELECT id, name FROM wings WHERE is_active = true ORDER BY name`);
-  const categories = await query(`SELECT id, name, wing_id FROM categories WHERE is_active = true ORDER BY name`);
-  const activityTypes = await query(`SELECT id, name, category_id FROM activity_types WHERE is_active = true ORDER BY name`);
-
-  const taxonomy = { wings, categories, activityTypes };
-
+  let wings, categories, activityTypes;
   let initialData = null;
 
-  if (searchParams.edit) {
-    const editId = Number(searchParams.edit);
-    const res = await query(`SELECT * FROM activities WHERE id = $1`, [editId]);
-    if (res.length === 0) {
-      redirect("/activities?error=not_found");
-    }
-    if (res.length > 0) {
-      const activity = res[0];
-      if (activity.samithi_id !== session.samithi_id) {
-        redirect("/activities?error=unauthorized");
+  try {
+    // Fetch active taxonomy
+    wings = await query(`SELECT id, name FROM wings WHERE is_active = true ORDER BY name`);
+    categories = await query(`SELECT id, name, wing_id FROM categories WHERE is_active = true ORDER BY name`);
+    activityTypes = await query(`SELECT id, name, category_id FROM activity_types WHERE is_active = true ORDER BY name`);
+
+    if (searchParams.edit) {
+      const editId = Number(searchParams.edit);
+      if (isNaN(editId)) {
+        redirect("/activities?error=invalid_id");
       }
-      if (activity.status !== "draft") {
-        redirect("/activities?error=not_a_draft");
+      const res = await query(`SELECT * FROM activities WHERE id = $1`, [editId]);
+      if (res.length === 0) {
+        redirect("/activities?error=not_found");
       }
-      initialData = activity;
-    }
-  } else if (searchParams.repeat) {
-    const repeatId = Number(searchParams.repeat);
-    const res = await query(`SELECT * FROM activities WHERE id = $1`, [repeatId]);
-    if (res.length === 0) {
-      redirect("/activities?error=not_found");
-    }
-    if (res.length > 0) {
-      const activity = res[0];
-      if (activity.samithi_id !== session.samithi_id) {
-        redirect("/activities?error=unauthorized");
+      if (res.length > 0) {
+        const activity = res[0];
+        if (activity.samithi_id !== session.samithi_id) {
+          redirect("/activities?error=unauthorized");
+        }
+        if (activity.status !== "draft") {
+          redirect("/activities?error=not_a_draft");
+        }
+        initialData = activity;
       }
-      // Only keep taxonomy and location for repeating
-      initialData = {
-        wing_id: activity.wing_id,
-        category_id: activity.category_id,
-        activity_type_id: activity.activity_type_id,
-        location_name: activity.location_name,
-        location_map_link: activity.location_map_link,
-      };
+    } else if (searchParams.repeat) {
+      const repeatId = Number(searchParams.repeat);
+      if (isNaN(repeatId)) {
+        redirect("/activities?error=invalid_id");
+      }
+      const res = await query(`SELECT * FROM activities WHERE id = $1`, [repeatId]);
+      if (res.length === 0) {
+        redirect("/activities?error=not_found");
+      }
+      if (res.length > 0) {
+        const activity = res[0];
+        if (activity.samithi_id !== session.samithi_id) {
+          redirect("/activities?error=unauthorized");
+        }
+        // Only keep taxonomy and location for repeating
+        initialData = {
+          wing_id: activity.wing_id,
+          category_id: activity.category_id,
+          activity_type_id: activity.activity_type_id,
+          location_name: activity.location_name,
+          location_map_link: activity.location_map_link,
+        };
+      }
     }
+  } catch (error: any) {
+    if (error?.digest?.startsWith('NEXT_REDIRECT')) {
+      throw error;
+    }
+    console.error("NewActivityPage error:", error);
+    return (
+      <div className="max-w-4xl mx-auto p-4 py-8">
+        <div className="bg-white p-8 rounded-lg shadow-sm border border-gray-200 text-center">
+          <h2 className="text-xl font-bold text-gray-900 mb-2">Service Unavailable</h2>
+          <p className="text-gray-600 mb-6">We're experiencing a temporary issue connecting to the database. Please try again later.</p>
+          <Link href="/dashboard" className="px-4 py-2 bg-maroon text-white rounded-md hover:bg-maroon-600 transition-colors">
+            Return to Dashboard
+          </Link>
+        </div>
+      </div>
+    );
   }
+
+  const taxonomy = { wings, categories, activityTypes };
 
   return (
     <div className="max-w-4xl mx-auto p-4 py-8">

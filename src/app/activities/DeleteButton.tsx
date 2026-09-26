@@ -3,9 +3,14 @@
 import { deleteActivityAction } from "../actions";
 
 export default function DeleteButton({ id }: { id: number }) {
-  const handleDelete = deleteActivityAction.bind(null, id);
+  const handleAction = async (formData: FormData) => {
+    const res = await deleteActivityAction(id);
+    if (res && !res.success) {
+      alert(res.error || "Failed to delete activity");
+    }
+  };
   return (
-    <form action={handleDelete} className="inline">
+    <form action={handleAction} className="inline">
       <button
         type="submit"
         className="text-red-600 hover:text-red-900 ml-3"
