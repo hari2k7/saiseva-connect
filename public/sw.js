@@ -54,12 +54,20 @@ self.addEventListener('fetch', (event) => {
           if (networkResponse.ok) {
             const clonedResponse = networkResponse.clone();
             caches.open(CACHE_NAME).then((cache) => {
-              cache.put(event.request, clonedResponse);
+              return cache.put(event.request, clonedResponse);
+            }).catch((err) => {
+              console.error("Cache put failed:", err);
             });
           }
           return networkResponse;
         }).catch((err) => {
           console.error("Network fetch failed, returning 503:", err);
+          return new Response('Network error occurred', { status: 503, statusText: 'Service Unavailable' });
+        });
+      }).catch((err) => {
+        console.error("Cache match failed, falling back to network:", err);
+        return fetch(event.request).catch((fetchErr) => {
+          console.error("Network fetch also failed after cache error:", fetchErr);
           return new Response('Network error occurred', { status: 503, statusText: 'Service Unavailable' });
         });
       })

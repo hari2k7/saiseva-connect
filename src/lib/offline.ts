@@ -4,29 +4,48 @@ const DB_NAME = 'saiseva-offline-store';
 const STORE_NAME = 'activities-sync-queue';
 
 export async function initDB() {
-  return openDB(DB_NAME, 1, {
-    upgrade(db) {
-      if (!db.objectStoreNames.contains(STORE_NAME)) {
-        db.createObjectStore(STORE_NAME, { keyPath: 'id', autoIncrement: true });
-      }
-    },
-  });
+  try {
+    return await openDB(DB_NAME, 1, {
+      upgrade(db) {
+        if (!db.objectStoreNames.contains(STORE_NAME)) {
+          db.createObjectStore(STORE_NAME, { keyPath: 'id', autoIncrement: true });
+        }
+      },
+    });
+  } catch (error) {
+    console.error("Failed to initialize IndexedDB:", error);
+    throw error;
+  }
 }
 
 export async function queueActivitySubmission(payload: any) {
-  const db = await initDB();
-  return db.add(STORE_NAME, {
-    ...payload,
-    queuedAt: Date.now(),
-  });
+  try {
+    const db = await initDB();
+    return await db.add(STORE_NAME, {
+      ...payload,
+      queuedAt: Date.now(),
+    });
+  } catch (error) {
+    console.error("Failed to queue activity submission:", error);
+    throw new Error("Unable to access local storage for offline save. Please check your browser settings or ensure you are not in private browsing mode.");
+  }
 }
 
 export async function getQueuedActivities() {
-  const db = await initDB();
-  return db.getAll(STORE_NAME);
+  try {
+    const db = await initDB();
+    return await db.getAll(STORE_NAME);
+  } catch (error) {
+    console.error("Failed to get queued activities:", error);
+    return [];
+  }
 }
 
 export async function removeQueuedActivity(id: number) {
-  const db = await initDB();
-  return db.delete(STORE_NAME, id);
+  try {
+    const db = await initDB();
+    return await db.delete(STORE_NAME, id);
+  } catch (error) {
+    console.error("Failed to remove queued activity:", error);
+  }
 }
