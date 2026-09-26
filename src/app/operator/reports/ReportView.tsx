@@ -1,4 +1,5 @@
 import React from 'react';
+import { FIELD_LABELS } from "@/lib/labels";
 
 type ReportViewProps = {
   reportData: any;
@@ -44,14 +45,14 @@ export default function ReportView({ reportData, filters, page, onPageChange, fu
                 <div className="text-2xl font-bold text-gray-900">{summary.total_activities}</div>
               </div>
               <div className="bg-gray-50 p-4 rounded-md">
-                <div className="text-sm text-gray-500">Total Beneficiaries</div>
+                <div className="text-sm text-gray-500">{FIELD_LABELS.total_beneficiaries}</div>
                 <div className="text-2xl font-bold text-gray-900">{summary.total_beneficiaries}</div>
                 <div className="text-xs text-gray-500 mt-1">
                   {summary.male_participants} M | {summary.female_participants} F | {summary.children_participants} C
                 </div>
               </div>
               <div className="bg-gray-50 p-4 rounded-md">
-                <div className="text-sm text-gray-500">Total Sevadals</div>
+                <div className="text-sm text-gray-500">{FIELD_LABELS.total_sevadals}</div>
                 <div className="text-2xl font-bold text-gray-900">{summary.total_sevadals}</div>
                 <div className="text-xs text-gray-500 mt-1">
                   {summary.male_sevadals} M | {summary.female_sevadals} F
@@ -185,12 +186,12 @@ export default function ReportView({ reportData, filters, page, onPageChange, fu
               <div className="value">{summary.total_activities}</div>
             </div>
             <div className="print-summary-box">
-              <h4>Total Beneficiaries</h4>
+              <h4>{FIELD_LABELS.total_beneficiaries}</h4>
               <div className="value">{summary.total_beneficiaries}</div>
               <div className="subtext">{summary.male_participants} M | {summary.female_participants} F | {summary.children_participants} C</div>
             </div>
             <div className="print-summary-box">
-              <h4>Total Sevadals</h4>
+              <h4>{FIELD_LABELS.total_sevadals}</h4>
               <div className="value">{summary.total_sevadals}</div>
               <div className="subtext">{summary.male_sevadals} M | {summary.female_sevadals} F</div>
             </div>

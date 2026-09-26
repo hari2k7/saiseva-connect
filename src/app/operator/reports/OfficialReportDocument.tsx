@@ -1,5 +1,6 @@
 import React from 'react';
 import { Document, Page, Text, View, StyleSheet, Font } from '@react-pdf/renderer';
+import { FIELD_LABELS } from "@/lib/labels";
 
 // Register a standard font if needed, but defaults work for simple text
 // Create styles
@@ -200,14 +201,14 @@ export default function OfficialReportDocument({ data, filters, filterNames }: O
             <Text style={styles.summaryBoxValue}>{summary.total_activities}</Text>
           </View>
           <View style={styles.summaryBox}>
-            <Text style={styles.summaryBoxTitle}>Total Beneficiaries</Text>
+            <Text style={styles.summaryBoxTitle}>{FIELD_LABELS.total_beneficiaries}</Text>
             <Text style={styles.summaryBoxValue}>{summary.total_beneficiaries}</Text>
             <Text style={styles.summaryBoxSub}>
               {summary.male_participants} M | {summary.female_participants} F | {summary.children_participants} C
             </Text>
           </View>
           <View style={styles.summaryBox}>
-            <Text style={styles.summaryBoxTitle}>Total Sevadals</Text>
+            <Text style={styles.summaryBoxTitle}>{FIELD_LABELS.total_sevadals}</Text>
             <Text style={styles.summaryBoxValue}>{summary.total_sevadals}</Text>
             <Text style={styles.summaryBoxSub}>
               {summary.male_sevadals} M | {summary.female_sevadals} F
@@ -281,10 +282,10 @@ export default function OfficialReportDocument({ data, filters, filterNames }: O
                   </Text>
                 </View>
 
-                {/* Participant breakdown */}
+                {/* Beneficiary breakdown */}
                 <View style={{ flexDirection: 'row', marginBottom: 4, paddingHorizontal: 6 }}>
                   <Text style={{ flex: 1 }}>
-                    <Text style={{ fontFamily: 'Helvetica-Bold' }}>Participants:</Text> Male: {activity.male_participants || 0} | Female: {activity.female_participants || 0} | Children: {activity.children_participants || 0} | Total: {activity.total_beneficiaries}
+                    <Text style={{ fontFamily: 'Helvetica-Bold' }}>Beneficiaries:</Text> Male: {activity.male_participants || 0} | Female: {activity.female_participants || 0} | Children: {activity.children_participants || 0} | Total: {activity.total_beneficiaries}
                   </Text>
                 </View>
 
