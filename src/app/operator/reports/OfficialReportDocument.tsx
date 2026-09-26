@@ -1,5 +1,6 @@
 import React from 'react';
 import { Document, Page, Text, View, StyleSheet, Font } from '@react-pdf/renderer';
+import { FIELD_LABELS } from "@/lib/labels";
 
 // Register a standard font if needed, but defaults work for simple text
 // Create styles
@@ -81,7 +82,7 @@ const styles = StyleSheet.create({
   col5: { width: '15%' }, // Activity Type
   col6: { width: '10%' }, // Beneficiaries
   col7: { width: '15%' }, // Sevadals
-  
+
   // Grid layout for summaries
   summaryGrid: {
     flexDirection: 'row',
@@ -110,7 +111,7 @@ const styles = StyleSheet.create({
     fontSize: 7,
     color: '#666666',
   },
-  
+
   // Breakdown Grid
   breakdownRow: {
     flexDirection: 'row',
@@ -144,7 +145,7 @@ const styles = StyleSheet.create({
     borderLeftWidth: 0,
     textAlign: 'right',
   },
-  
+
   pageNumber: {
     position: 'absolute',
     fontSize: 9,
@@ -164,8 +165,8 @@ type OfficialReportDocumentProps = {
 
 export default function OfficialReportDocument({ data, filters, filterNames }: OfficialReportDocumentProps) {
   const { summary, breakdowns, details } = data;
-  
-  const dateRangeStr = filters.startDate || filters.endDate 
+
+  const dateRangeStr = filters.startDate || filters.endDate
     ? `${filters.startDate || 'Beginning'} to ${filters.endDate || 'Present'}`
     : 'All Time';
 
@@ -178,7 +179,7 @@ export default function OfficialReportDocument({ data, filters, filterNames }: O
   return (
     <Document>
       <Page size="A4" style={styles.page}>
-        
+
         {/* COVER / HEADER SECTION */}
         <View style={styles.header}>
           <Text style={styles.orgTitle}>Sri Sathya Sai Seva Organisations - Tamil Nadu</Text>
@@ -200,14 +201,14 @@ export default function OfficialReportDocument({ data, filters, filterNames }: O
             <Text style={styles.summaryBoxValue}>{summary.total_activities}</Text>
           </View>
           <View style={styles.summaryBox}>
-            <Text style={styles.summaryBoxTitle}>Total Beneficiaries</Text>
+            <Text style={styles.summaryBoxTitle}>{FIELD_LABELS.total_beneficiaries}</Text>
             <Text style={styles.summaryBoxValue}>{summary.total_beneficiaries}</Text>
             <Text style={styles.summaryBoxSub}>
               {summary.male_participants} M | {summary.female_participants} F | {summary.children_participants} C
             </Text>
           </View>
           <View style={styles.summaryBox}>
-            <Text style={styles.summaryBoxTitle}>Total Sevadals</Text>
+            <Text style={styles.summaryBoxTitle}>{FIELD_LABELS.total_sevadals}</Text>
             <Text style={styles.summaryBoxValue}>{summary.total_sevadals}</Text>
             <Text style={styles.summaryBoxSub}>
               {summary.male_sevadals} M | {summary.female_sevadals} F
@@ -254,7 +255,7 @@ export default function OfficialReportDocument({ data, filters, filterNames }: O
         <Text style={[styles.sectionTitle, { marginTop: 30 }]} break>
           Detailed Activities Log ({details.length} Activities)
         </Text>
-        
+
         <View style={{ flexDirection: 'column' }}>
           {details.map((activity: any, index: number) => {
             const dateStr = activity.activity_date ? new Date(activity.activity_date).toLocaleDateString() : 'N/A';
@@ -269,7 +270,7 @@ export default function OfficialReportDocument({ data, filters, filterNames }: O
                     {activity.wing_name} &gt; {activity.category_name} &gt; {activity.activity_type_name}
                   </Text>
                 </View>
-                
+
                 {/* Meta details */}
                 <View style={{ flexDirection: 'row', marginBottom: 4, paddingHorizontal: 6 }}>
                   <Text style={{ flex: 1 }}>
@@ -281,10 +282,10 @@ export default function OfficialReportDocument({ data, filters, filterNames }: O
                   </Text>
                 </View>
 
-                {/* Participant breakdown */}
+                {/* Beneficiary breakdown */}
                 <View style={{ flexDirection: 'row', marginBottom: 4, paddingHorizontal: 6 }}>
                   <Text style={{ flex: 1 }}>
-                    <Text style={{ fontFamily: 'Helvetica-Bold' }}>Participants:</Text> Male: {activity.male_participants || 0} | Female: {activity.female_participants || 0} | Children: {activity.children_participants || 0} | Total: {activity.total_beneficiaries}
+                    <Text style={{ fontFamily: 'Helvetica-Bold' }}>Beneficiaries:</Text> Male: {activity.male_participants || 0} | Female: {activity.female_participants || 0} | Children: {activity.children_participants || 0} | Total: {activity.total_beneficiaries}
                   </Text>
                 </View>
 
@@ -306,7 +307,7 @@ export default function OfficialReportDocument({ data, filters, filterNames }: O
               </View>
             );
           })}
-          
+
           {details.length === 0 && (
             <View style={{ padding: 10, textAlign: 'center' }}>
               <Text>No activities found matching these criteria.</Text>
@@ -318,7 +319,7 @@ export default function OfficialReportDocument({ data, filters, filterNames }: O
         <Text style={styles.pageNumber} render={({ pageNumber, totalPages }) => (
           `Page ${pageNumber} of ${totalPages}`
         )} fixed />
-        
+
       </Page>
     </Document>
   );

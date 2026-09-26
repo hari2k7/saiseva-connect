@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useFormStatus } from "react-dom";
 import { queueActivitySubmission } from "@/lib/offline";
+import { FIELD_LABELS } from "@/lib/labels";
 
 type TaxonomyItem = { id: number; name: string };
 type TaxonomyData = {
@@ -50,33 +51,54 @@ export default function ActivityForm({ taxonomy, initialData }: ActivityFormProp
   const [categoryId, setCategoryId] = useState<string>(initialData?.category_id?.toString() || "");
   const router = useRouter();
 
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
   const filteredCategories = taxonomy.categories.filter((c) => c.wing_id.toString() === wingId);
   const filteredTypes = taxonomy.activityTypes.filter((t) => t.category_id.toString() === categoryId);
 
   const today = new Date().toISOString().split("T")[0];
 
   const handleAction = async (formData: FormData) => {
+    setErrorMsg(null);
     const status = formData.get("action_status") as "draft" | "submitted" || "submitted";
     
     if (!navigator.onLine) {
       if (initialData?.id) {
-        alert("Editing requires an internet connection.");
+        setErrorMsg("Editing requires an internet connection.");
         return;
       }
       
       const payload = Object.fromEntries(formData.entries());
       payload.status = status;
-      await queueActivitySubmission(payload);
-      alert("Saved offline. Will sync when back online.");
-      router.push("/dashboard");
+      try {
+        await queueActivitySubmission(payload);
+        alert("Saved offline. Will sync when back online.");
+        router.push("/dashboard");
+      } catch (err: any) {
+        setErrorMsg(err.message || "Failed to save offline.");
+      }
       return;
     }
 
-    await saveActivityAction(status, formData);
+    try {
+      const result = await saveActivityAction(status, formData);
+      if (result && !result.success) {
+        setErrorMsg(result.error);
+      }
+    } catch (err: any) {
+      console.error("Action error:", err);
+      // NEXT_REDIRECT is handled via re-throw in actions.ts, but if a generic error makes it here:
+      setErrorMsg("An unexpected error occurred. Please try again.");
+    }
   };
 
   return (
     <form action={handleAction} className="space-y-6">
+      {errorMsg && (
+        <div className="p-4 text-sm text-red-800 rounded-lg bg-red-50" role="alert">
+          {errorMsg}
+        </div>
+      )}
       {initialData?.id && <input type="hidden" name="id" value={initialData.id} />}
       
       <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
@@ -180,28 +202,28 @@ export default function ActivityForm({ taxonomy, initialData }: ActivityFormProp
       </div>
 
       <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
-        <h2 className="text-xl font-semibold text-maroon mb-4">Participants</h2>
-        <div className="grid grid-cols-3 gap-4 mb-4">
+        <h2 className="text-xl font-semibold text-maroon mb-4">Beneficiaries & Sevadals</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Male Participants</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">{FIELD_LABELS.male_participants}</label>
             <input type="number" min="0" name="male_participants" defaultValue={initialData?.male_participants || 0} className="w-full border border-gray-300 rounded p-2" />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Female Participants</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">{FIELD_LABELS.female_participants}</label>
             <input type="number" min="0" name="female_participants" defaultValue={initialData?.female_participants || 0} className="w-full border border-gray-300 rounded p-2" />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Children</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">{FIELD_LABELS.children_participants}</label>
             <input type="number" min="0" name="children_participants" defaultValue={initialData?.children_participants || 0} className="w-full border border-gray-300 rounded p-2" />
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Male Sevadals</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">{FIELD_LABELS.male_sevadals}</label>
             <input type="number" min="0" name="male_sevadals" defaultValue={initialData?.male_sevadals || 0} className="w-full border border-gray-300 rounded p-2" />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Female Sevadals</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">{FIELD_LABELS.female_sevadals}</label>
             <input type="number" min="0" name="female_sevadals" defaultValue={initialData?.female_sevadals || 0} className="w-full border border-gray-300 rounded p-2" />
           </div>
         </div>

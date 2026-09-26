@@ -1,6 +1,7 @@
 import { query } from "@/lib/db";
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { FIELD_LABELS } from "@/lib/labels";
 
 export default async function SamithiDrillDownPage({
   params,
@@ -13,71 +14,91 @@ export default async function SamithiDrillDownPage({
     redirect("/operator?error=not_found");
   }
 
-  // Fetch Samithi Details
-  const samithiResult = await query(`SELECT * FROM samithis WHERE id = $1`, [samithiId]);
-  if (samithiResult.length === 0) {
-    redirect("/operator?error=not_found");
+  let samithi, convenors, stats, wingsResult, recentActivities;
+
+  try {
+    // Fetch Samithi Details
+    const samithiResult = await query(`SELECT * FROM samithis WHERE id = $1`, [samithiId]);
+    if (samithiResult.length === 0) {
+      redirect("/operator?error=not_found");
+    }
+    samithi = samithiResult[0];
+
+    // Fetch Convenor Details
+    convenors = await query(
+      `SELECT name, username FROM users WHERE samithi_id = $1 AND role = 'convenor'`,
+      [samithiId]
+    );
+
+    // Fetch aggregated activity stats scoped to this Samithi
+    const statsResult = await query(`
+      SELECT 
+        COUNT(*) as total_activities,
+        COALESCE(SUM(male_participants), 0) + 
+        COALESCE(SUM(female_participants), 0) + 
+        COALESCE(SUM(children_participants), 0) as total_participants,
+        COALESCE(SUM(male_sevadals), 0) + 
+        COALESCE(SUM(female_sevadals), 0) as total_sevadals
+      FROM activities
+      WHERE samithi_id = $1 AND status = 'submitted'
+    `, [samithiId]);
+
+    stats = statsResult[0] || { total_activities: 0, total_participants: 0, total_sevadals: 0 };
+
+    // Fetch per-Wing counts
+    wingsResult = await query(`
+      SELECT w.name, COUNT(a.id) as count
+      FROM wings w
+      LEFT JOIN activities a ON a.wing_id = w.id AND a.samithi_id = $1 AND a.status = 'submitted'
+      WHERE w.is_active = true
+      GROUP BY w.id, w.name
+      ORDER BY w.sort_order
+    `, [samithiId]);
+
+    // Fetch Recent Activities (Limit 10)
+    recentActivities = await query(`
+      SELECT 
+         a.id,
+         a.wing_id,
+         a.category_id,
+         a.activity_type_id,
+         a.status, 
+         a.activity_date, 
+         a.location_name,
+         w.name AS wing_name,
+         c.name AS category_name,
+         t.name AS activity_type_name,
+         u.name AS submitted_by_name
+       FROM activities a
+       JOIN wings w ON a.wing_id = w.id
+       JOIN categories c ON a.category_id = c.id
+       JOIN activity_types t ON a.activity_type_id = t.id
+       JOIN users u ON a.submitted_by = u.id
+       WHERE a.samithi_id = $1 AND a.status = 'submitted'
+       ORDER BY a.activity_date DESC NULLS LAST, a.submitted_at DESC NULLS LAST, a.id DESC
+       LIMIT 10
+    `, [samithiId]);
+  } catch (error: any) {
+    if (error?.digest?.startsWith('NEXT_REDIRECT')) {
+      throw error;
+    }
+    console.error("SamithiDrillDownPage error:", error);
+    return (
+      <div className="flex flex-col gap-6">
+        <div className="flex items-center space-x-4 mb-2">
+          <Link href="/operator" className="text-gray-500 hover:text-gray-700">
+            &larr; Back to Dashboard
+          </Link>
+        </div>
+        <div className="bg-white p-8 rounded-lg shadow-sm border border-gray-200 text-center">
+          <h2 className="text-xl font-bold text-gray-900 mb-2">Service Unavailable</h2>
+          <p className="text-gray-600 mb-6">We're experiencing a temporary issue connecting to the database. Please try again later.</p>
+        </div>
+      </div>
+    );
   }
-  const samithi = samithiResult[0];
 
-  // Fetch Convenor Details
-  const convenorResult = await query(
-    `SELECT name, username FROM users WHERE samithi_id = $1 AND role = 'convenor'`,
-    [samithiId]
-  );
-  
-  // A Samithi may have multiple convenors or none
-  const convenors = convenorResult;
-
-  // Fetch aggregated activity stats scoped to this Samithi
-  const statsResult = await query(`
-    SELECT 
-      COUNT(*) as total_activities,
-      COALESCE(SUM(male_participants), 0) + 
-      COALESCE(SUM(female_participants), 0) + 
-      COALESCE(SUM(children_participants), 0) as total_participants,
-      COALESCE(SUM(male_sevadals), 0) + 
-      COALESCE(SUM(female_sevadals), 0) as total_sevadals
-    FROM activities
-    WHERE samithi_id = $1 AND status = 'submitted'
-  `, [samithiId]);
-
-  const stats = statsResult[0] || { total_activities: 0, total_participants: 0, total_sevadals: 0 };
   const totalBeneficiaries = stats.total_participants; // Beneficiaries sum
-
-  // Fetch per-Wing counts
-  const wingsResult = await query(`
-    SELECT w.name, COUNT(a.id) as count
-    FROM wings w
-    LEFT JOIN activities a ON a.wing_id = w.id AND a.samithi_id = $1 AND a.status = 'submitted'
-    WHERE w.is_active = true
-    GROUP BY w.id, w.name
-    ORDER BY w.sort_order
-  `, [samithiId]);
-
-  // Fetch Recent Activities (Limit 10)
-  const recentActivities = await query(`
-    SELECT 
-       a.id,
-       a.wing_id,
-       a.category_id,
-       a.activity_type_id,
-       a.status, 
-       a.activity_date, 
-       a.location_name,
-       w.name AS wing_name,
-       c.name AS category_name,
-       t.name AS activity_type_name,
-       u.name AS submitted_by_name
-     FROM activities a
-     JOIN wings w ON a.wing_id = w.id
-     JOIN categories c ON a.category_id = c.id
-     JOIN activity_types t ON a.activity_type_id = t.id
-     JOIN users u ON a.submitted_by = u.id
-     WHERE a.samithi_id = $1 AND a.status = 'submitted'
-     ORDER BY a.activity_date DESC NULLS LAST, a.submitted_at DESC NULLS LAST, a.id DESC
-     LIMIT 10
-  `, [samithiId]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -102,21 +123,18 @@ export default async function SamithiDrillDownPage({
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
           <p className="text-sm font-medium text-gray-500 uppercase tracking-wider">Total Activities</p>
           <p className="mt-2 text-3xl font-semibold text-gray-900">{stats.total_activities}</p>
         </div>
+
         <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
-          <p className="text-sm font-medium text-gray-500 uppercase tracking-wider">Total Participants</p>
-          <p className="mt-2 text-3xl font-semibold text-gray-900">{stats.total_participants}</p>
-        </div>
-        <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
-          <p className="text-sm font-medium text-gray-500 uppercase tracking-wider">Total Beneficiaries</p>
+          <p className="text-sm font-medium text-gray-500 uppercase tracking-wider">{FIELD_LABELS.total_beneficiaries}</p>
           <p className="mt-2 text-3xl font-semibold text-gray-900">{totalBeneficiaries}</p>
         </div>
         <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
-          <p className="text-sm font-medium text-gray-500 uppercase tracking-wider">Total Sevadals</p>
+          <p className="text-sm font-medium text-gray-500 uppercase tracking-wider">{FIELD_LABELS.total_sevadals}</p>
           <p className="mt-2 text-3xl font-semibold text-gray-900">{stats.total_sevadals}</p>
         </div>
       </div>

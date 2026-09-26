@@ -1,5 +1,6 @@
 import { query } from "@/lib/db";
 import WingChart from "./WingChart";
+import { FIELD_LABELS } from "@/lib/labels";
 
 export default async function OperatorPage() {
   // 1. Total Samithis
@@ -60,21 +61,18 @@ export default async function OperatorPage() {
       </div>
 
       {/* Top Metrics Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
           <p className="text-sm font-medium text-gray-500 uppercase tracking-wider">Total Samithis</p>
           <p className="mt-2 text-3xl font-semibold text-gray-900">{totalSamithis}</p>
         </div>
+
         <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
-          <p className="text-sm font-medium text-gray-500 uppercase tracking-wider">Total Participants</p>
-          <p className="mt-2 text-3xl font-semibold text-gray-900">{totalParticipants}</p>
-        </div>
-        <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
-          <p className="text-sm font-medium text-gray-500 uppercase tracking-wider">Total Beneficiaries</p>
+          <p className="text-sm font-medium text-gray-500 uppercase tracking-wider">{FIELD_LABELS.total_beneficiaries}</p>
           <p className="mt-2 text-3xl font-semibold text-gray-900">{totalBeneficiaries}</p>
         </div>
         <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
-          <p className="text-sm font-medium text-gray-500 uppercase tracking-wider">Total Sevadals</p>
+          <p className="text-sm font-medium text-gray-500 uppercase tracking-wider">{FIELD_LABELS.total_sevadals}</p>
           <p className="mt-2 text-3xl font-semibold text-gray-900">{totalSevadals}</p>
         </div>
       </div>

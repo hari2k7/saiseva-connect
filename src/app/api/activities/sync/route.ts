@@ -15,6 +15,21 @@ export async function POST(req: NextRequest) {
     const wingId = Number(payload.wing_id);
     const categoryId = Number(payload.category_id);
     const activityTypeId = Number(payload.activity_type_id);
+
+    if (isNaN(wingId) || isNaN(categoryId) || isNaN(activityTypeId)) {
+      return NextResponse.json({ error: "Invalid taxonomy input" }, { status: 400 });
+    }
+
+    const maleParticipants = Number(payload.male_participants || 0);
+    const femaleParticipants = Number(payload.female_participants || 0);
+    const childrenParticipants = Number(payload.children_participants || 0);
+    const maleSevadals = Number(payload.male_sevadals || 0);
+    const femaleSevadals = Number(payload.female_sevadals || 0);
+
+    if (isNaN(maleParticipants) || isNaN(femaleParticipants) || isNaN(childrenParticipants) || isNaN(maleSevadals) || isNaN(femaleSevadals)) {
+      return NextResponse.json({ error: "Invalid numeric values for participants or sevadals" }, { status: 400 });
+    }
+
     const status = payload.status === "draft" ? "draft" : "submitted";
     const activityDateStr = payload.activity_date || null;
     
@@ -48,11 +63,11 @@ export async function POST(req: NextRequest) {
         payload.activity_time || null,
         payload.location_name || null,
         payload.location_map_link || null,
-        Number(payload.male_participants || 0),
-        Number(payload.female_participants || 0),
-        Number(payload.children_participants || 0),
-        Number(payload.male_sevadals || 0),
-        Number(payload.female_sevadals || 0),
+        maleParticipants,
+        femaleParticipants,
+        childrenParticipants,
+        maleSevadals,
+        femaleSevadals,
         payload.remarks || null,
         status === "submitted" ? new Date() : null,
       ]

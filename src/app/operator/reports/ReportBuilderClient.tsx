@@ -5,6 +5,7 @@ import { MultiSelectCheckbox } from "../activities/FilterForm";
 import { generateReportAction, exportReportAction, saveReportConfigAction, ReportFilters } from "./actions";
 import ReportView from "./ReportView";
 import * as XLSX from "xlsx";
+import { FIELD_LABELS } from "@/lib/labels";
 
 type ReportBuilderClientProps = {
   wings: any[];
@@ -12,6 +13,7 @@ type ReportBuilderClientProps = {
   activityTypes: any[];
   samithis: any[];
   savedReports: any[];
+  isConvenorMode?: boolean;
 };
 
 export default function ReportBuilderClient({
@@ -20,6 +22,7 @@ export default function ReportBuilderClient({
   activityTypes,
   samithis,
   savedReports,
+  isConvenorMode = false,
 }: ReportBuilderClientProps) {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
@@ -33,6 +36,7 @@ export default function ReportBuilderClient({
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [reportData, setReportData] = useState<any>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   
   // Pagination state
   const [page, setPage] = useState(1);
@@ -49,14 +53,19 @@ export default function ReportBuilderClient({
 
   const handleGenerate = async (targetPage = 1) => {
     setIsLoading(true);
+    setErrorMsg(null);
     setPage(targetPage);
     try {
       const filters = getFilters();
-      const data = await generateReportAction(filters, targetPage);
-      setReportData({ ...data, filters });
+      const result = await generateReportAction(filters, targetPage);
+      if (result && !result.success) {
+        setErrorMsg(result.error || "Failed to generate report");
+        return;
+      }
+      setReportData({ ...result, filters });
     } catch (err) {
       console.error(err);
-      alert("Failed to generate report");
+      setErrorMsg("Failed to generate report");
     } finally {
       setIsLoading(false);
     }
@@ -64,17 +73,21 @@ export default function ReportBuilderClient({
 
   const handleSaveConfig = async () => {
     if (!reportName.trim()) {
-      alert("Please enter a report name");
+      setErrorMsg("Please enter a report name");
       return;
     }
     setIsSaving(true);
+    setErrorMsg(null);
     try {
-      await saveReportConfigAction(reportName, getFilters());
-      alert("Report configuration saved!");
+      const result = await saveReportConfigAction(reportName, getFilters());
+      if (result && !result.success) {
+        setErrorMsg(result.error || "Failed to save report configuration");
+        return;
+      }
       setReportName("");
     } catch (err) {
       console.error(err);
-      alert("Failed to save report configuration");
+      setErrorMsg("Failed to save report configuration");
     } finally {
       setIsSaving(false);
     }
@@ -134,32 +147,71 @@ export default function ReportBuilderClient({
   };
 
   const handleExportExcel = async () => {
+    setErrorMsg(null);
     try {
       const data = await exportReportAction(getFilters());
-      if (data.length === 0) {
-        alert("No data to export");
+      if (!data || data.length === 0) {
+        setErrorMsg("No data to export");
         return;
       }
 
-      const worksheet = XLSX.utils.json_to_sheet(data);
+      const formattedData = data.map((row: any) => ({
+        "ID": row.id,
+        "Samithi": row.samithi_name,
+        "Wing": row.wing_name,
+        "Category": row.category_name,
+        "Activity Type": row.activity_name,
+        "Date": row.activity_date,
+        "Time": row.activity_time,
+        "Location": row.location_name,
+        [FIELD_LABELS.male_participants]: row.male_participants,
+        [FIELD_LABELS.female_participants]: row.female_participants,
+        [FIELD_LABELS.children_participants]: row.children_participants,
+        [FIELD_LABELS.total_beneficiaries]: row.total_beneficiaries,
+        [FIELD_LABELS.male_sevadals]: row.male_sevadals,
+        [FIELD_LABELS.female_sevadals]: row.female_sevadals,
+        [FIELD_LABELS.total_sevadals]: row.total_sevadals,
+        "Remarks": row.remarks,
+      }));
+      console.log("=== EXPORT DATA FIRST ROW ===", JSON.stringify(formattedData[0], null, 2));
+      const worksheet = XLSX.utils.json_to_sheet(formattedData);
       const workbook = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(workbook, worksheet, "Activities");
       XLSX.writeFile(workbook, `report_${new Date().toISOString().split('T')[0]}.xlsx`);
     } catch (err) {
       console.error(err);
-      alert("Export failed");
+      setErrorMsg("Export failed");
     }
   };
 
   const handleExportCSV = async () => {
+    setErrorMsg(null);
     try {
       const data = await exportReportAction(getFilters());
-      if (data.length === 0) {
-        alert("No data to export");
+      if (!data || data.length === 0) {
+        setErrorMsg("No data to export");
         return;
       }
       
-      const worksheet = XLSX.utils.json_to_sheet(data);
+      const formattedData = data.map((row: any) => ({
+        "ID": row.id,
+        "Samithi": row.samithi_name,
+        "Wing": row.wing_name,
+        "Category": row.category_name,
+        "Activity Type": row.activity_name,
+        "Date": row.activity_date,
+        "Time": row.activity_time,
+        "Location": row.location_name,
+        [FIELD_LABELS.male_participants]: row.male_participants,
+        [FIELD_LABELS.female_participants]: row.female_participants,
+        [FIELD_LABELS.children_participants]: row.children_participants,
+        [FIELD_LABELS.total_beneficiaries]: row.total_beneficiaries,
+        [FIELD_LABELS.male_sevadals]: row.male_sevadals,
+        [FIELD_LABELS.female_sevadals]: row.female_sevadals,
+        [FIELD_LABELS.total_sevadals]: row.total_sevadals,
+        "Remarks": row.remarks,
+      }));
+      const worksheet = XLSX.utils.json_to_sheet(formattedData);
       const csv = XLSX.utils.sheet_to_csv(worksheet);
       
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -173,18 +225,19 @@ export default function ReportBuilderClient({
       document.body.removeChild(link);
     } catch (err) {
       console.error(err);
-      alert("Export failed");
+      setErrorMsg("Export failed");
     }
   };
 
   const [fullPrintDetails, setFullPrintDetails] = useState<any[] | undefined>(undefined);
 
   const handlePrint = async () => {
+    setErrorMsg(null);
     try {
       setIsLoading(true);
       // Fetch full unpaginated details specifically for the print view
-      const details = await exportReportAction(getFilters());
-      setFullPrintDetails(details);
+      const data = await exportReportAction(getFilters());
+      setFullPrintDetails(data);
       
       // Give React a moment to render the print layout into the DOM before triggering print
       setTimeout(() => {
@@ -193,7 +246,7 @@ export default function ReportBuilderClient({
       }, 500);
     } catch (err) {
       console.error(err);
-      alert("Failed to prepare print layout");
+      setErrorMsg("Failed to prepare print layout");
       setIsLoading(false);
     }
   };
@@ -201,6 +254,7 @@ export default function ReportBuilderClient({
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
 
   const handleDownloadOfficialPDF = async () => {
+    setErrorMsg(null);
     try {
       setIsDownloadingPdf(true);
       const filters = getFilters();
@@ -233,7 +287,7 @@ export default function ReportBuilderClient({
       URL.revokeObjectURL(url);
     } catch (err) {
       console.error(err);
-      alert("Failed to download Official PDF");
+      setErrorMsg("Failed to download Official PDF");
     } finally {
       setIsDownloadingPdf(false);
     }
@@ -241,6 +295,12 @@ export default function ReportBuilderClient({
 
   return (
     <div>
+      {errorMsg && (
+        <div className="mb-6 p-4 text-sm text-red-800 rounded-lg bg-red-50 border border-red-200 shadow-sm print:hidden" role="alert">
+          {errorMsg}
+        </div>
+      )}
+
       {/* Report Builder Form (Hidden in print) */}
       <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200 mb-6 space-y-6 print:hidden">
         
@@ -323,12 +383,14 @@ export default function ReportBuilderClient({
         <div>
           <h3 className="text-lg font-medium text-gray-900 mb-2">Filters</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <MultiSelectCheckbox
-              label="Samithis"
-              options={samithis}
-              selectedValues={selectedSamithis}
-              onChange={setSelectedSamithis}
-            />
+            {!isConvenorMode && (
+              <MultiSelectCheckbox
+                label="Samithis"
+                options={samithis}
+                selectedValues={selectedSamithis}
+                onChange={setSelectedSamithis}
+              />
+            )}
             <MultiSelectCheckbox
               label="Wings"
               options={wings}
