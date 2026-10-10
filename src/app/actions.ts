@@ -57,6 +57,21 @@ export async function saveActivityAction(status: "draft" | "submitted", formData
     
     const activityDateStr = formData.get("activity_date") as string || null;
     
+    // Extract custom fields
+    const customFields: Record<string, string | number> = {};
+    for (const [key, value] of Array.from(formData.entries())) {
+      if (key.startsWith('custom_') && typeof value === 'string' && value.trim() !== '') {
+        const fieldKey = key.replace('custom_', '');
+        // Try to parse as number if it's numeric
+        const numVal = Number(value);
+        if (!isNaN(numVal) && value.trim() !== '') {
+          customFields[fieldKey] = numVal;
+        } else {
+          customFields[fieldKey] = value;
+        }
+      }
+    }
+    
     if (activityDateStr) {
       const activityDate = new Date(activityDateStr);
       const today = new Date();
@@ -87,8 +102,8 @@ export async function saveActivityAction(status: "draft" | "submitted", formData
            wing_id = $1, category_id = $2, activity_type_id = $3, status = $4,
            activity_date = $5, activity_time = $6, location_name = $7, location_map_link = $8,
            male_participants = $9, female_participants = $10, children_participants = $11,
-           male_sevadals = $12, female_sevadals = $13, remarks = $14, submitted_at = $15
-         WHERE id = $16`,
+           male_sevadals = $12, female_sevadals = $13, remarks = $14, submitted_at = $15, custom_fields = $16
+         WHERE id = $17`,
         [
           wingId,
           categoryId,
@@ -105,6 +120,7 @@ export async function saveActivityAction(status: "draft" | "submitted", formData
           femaleSevadals,
           formData.get("remarks") || null,
           status === "submitted" ? new Date() : null,
+          JSON.stringify(customFields),
           id
         ]
       );
@@ -115,8 +131,8 @@ export async function saveActivityAction(status: "draft" | "submitted", formData
            samithi_id, wing_id, category_id, activity_type_id, submitted_by, status,
            activity_date, activity_time, location_name, location_map_link,
            male_participants, female_participants, children_participants,
-           male_sevadals, female_sevadals, remarks, submitted_at
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING id`,
+           male_sevadals, female_sevadals, remarks, submitted_at, custom_fields
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) RETURNING id`,
         [
           session.samithi_id,
           wingId,
@@ -135,6 +151,7 @@ export async function saveActivityAction(status: "draft" | "submitted", formData
           femaleSevadals,
           formData.get("remarks") || null,
           status === "submitted" ? new Date() : null,
+          JSON.stringify(customFields)
         ]
       );
       activityIdToLog = insertRes[0].id;

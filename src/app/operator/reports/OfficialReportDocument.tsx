@@ -164,7 +164,7 @@ type OfficialReportDocumentProps = {
 };
 
 export default function OfficialReportDocument({ data, filters, filterNames }: OfficialReportDocumentProps) {
-  const { summary, breakdowns, details } = data;
+  const { summary, breakdowns, details, fieldDefinitions = [] } = data;
 
   const dateRangeStr = filters.startDate || filters.endDate
     ? `${filters.startDate || 'Beginning'} to ${filters.endDate || 'Present'}`
@@ -300,10 +300,37 @@ export default function OfficialReportDocument({ data, filters, filterNames }: O
                 </View>
 
                 {/* Remarks */}
-                <View style={{ paddingHorizontal: 6 }}>
+                <View style={{ paddingHorizontal: 6, marginBottom: 4 }}>
                   <Text style={{ fontFamily: 'Helvetica-Bold', marginBottom: 2 }}>Remarks:</Text>
                   <Text style={{ color: '#444' }}>{activity.remarks || 'No remarks provided.'}</Text>
                 </View>
+
+                {/* Additional Details (Custom Fields) */}
+                {(() => {
+                  if (!activity.custom_fields) return null;
+                  let parsed = activity.custom_fields;
+                  if (typeof parsed === 'string') {
+                    try { parsed = JSON.parse(parsed); } catch (e) { return null; }
+                  }
+                  const keys = Object.keys(parsed);
+                  if (keys.length === 0) return null;
+
+                  return (
+                    <View style={{ paddingHorizontal: 6 }}>
+                      <Text style={{ fontFamily: 'Helvetica-Bold', marginBottom: 2 }}>Additional Details:</Text>
+                      {keys.map((key: string) => {
+                        const fd = fieldDefinitions.find((f: any) => f.field_key === key);
+                        const label = fd ? fd.label : key;
+                        const value = parsed[key];
+                        return (
+                          <Text key={key} style={{ color: '#444', marginBottom: 1 }}>
+                            - <Text style={{ fontFamily: 'Helvetica-Bold' }}>{label}:</Text> {String(value)}
+                          </Text>
+                        );
+                      })}
+                    </View>
+                  );
+                })()}
               </View>
             );
           })}

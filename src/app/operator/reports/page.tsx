@@ -15,6 +15,7 @@ export default async function ReportsPage() {
   const categories = await query(`SELECT id, wing_id, name FROM categories WHERE is_active = true ORDER BY sort_order ASC`);
   const activityTypes = await query(`SELECT id, category_id, name FROM activity_types WHERE is_active = true ORDER BY sort_order ASC`);
   const samithis = await query(`SELECT id, name FROM samithis WHERE is_active = true ORDER BY name ASC`);
+  const fieldDefinitions = await query(`SELECT * FROM field_definitions ORDER BY sort_order`);
   
   // Fetch saved reports for this operator
   const savedReports = await query(
@@ -34,6 +35,7 @@ export default async function ReportsPage() {
         activityTypes={activityTypes}
         samithis={samithis}
         savedReports={savedReports}
+        fieldDefinitions={fieldDefinitions}
       />
     </div>
   );

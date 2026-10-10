@@ -53,10 +53,13 @@ export async function POST(request: Request) {
       throw new Error("Failed to fetch report summary");
     }
 
+    const fieldDefinitions = await query(`SELECT * FROM field_definitions ORDER BY sort_order`);
+
     const fullData = {
       summary: reportData.summary,
       breakdowns: reportData.breakdowns,
-      details: fullDetails || []
+      details: fullDetails || [],
+      fieldDefinitions
     };
 
     // Render PDF to a Node stream

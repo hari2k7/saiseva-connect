@@ -17,6 +17,7 @@ export default async function ConvenorReportsPage() {
   
   // We only fetch the convenor's own samithi for the client filter names
   const samithis = await query(`SELECT id, name FROM samithis WHERE id = $1`, [session.samithi_id]);
+  const fieldDefinitions = await query(`SELECT * FROM field_definitions ORDER BY sort_order`);
   
   // Fetch saved reports for this convenor
   const savedReports = await query(
@@ -36,6 +37,7 @@ export default async function ConvenorReportsPage() {
         activityTypes={activityTypes}
         samithis={samithis}
         savedReports={savedReports}
+        fieldDefinitions={fieldDefinitions}
         isConvenorMode={true}
       />
     </div>
