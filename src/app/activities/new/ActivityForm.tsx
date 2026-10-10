@@ -8,10 +8,24 @@ import { queueActivitySubmission } from "@/lib/offline";
 import { FIELD_LABELS } from "@/lib/labels";
 
 type TaxonomyItem = { id: number; name: string };
+type FieldDefinition = {
+  id: number;
+  scope: string;
+  category_id: number | null;
+  activity_type_id: number | null;
+  field_key: string;
+  label: string;
+  field_type: string;
+  is_required: boolean;
+  options: any;
+  sort_order: number;
+};
+
 type TaxonomyData = {
   wings: TaxonomyItem[];
   categories: (TaxonomyItem & { wing_id: number })[];
   activityTypes: (TaxonomyItem & { category_id: number })[];
+  fieldDefinitions: FieldDefinition[];
 };
 
 type ActivityFormProps = {
@@ -49,12 +63,20 @@ function SubmitButtons({ isEditing }: { isEditing: boolean }) {
 export default function ActivityForm({ taxonomy, initialData }: ActivityFormProps) {
   const [wingId, setWingId] = useState<string>(initialData?.wing_id?.toString() || "");
   const [categoryId, setCategoryId] = useState<string>(initialData?.category_id?.toString() || "");
+  const [activityTypeId, setActivityTypeId] = useState<string>(initialData?.activity_type_id?.toString() || "");
   const router = useRouter();
 
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const filteredCategories = taxonomy.categories.filter((c) => c.wing_id.toString() === wingId);
   const filteredTypes = taxonomy.activityTypes.filter((t) => t.category_id.toString() === categoryId);
+  
+  const customFields = taxonomy.fieldDefinitions.filter(
+    (fd) => 
+      (fd.scope === 'activity_type' && fd.activity_type_id?.toString() === activityTypeId) ||
+      (fd.scope === 'category' && fd.category_id?.toString() === categoryId) ||
+      (fd.scope === 'global')
+  );
 
   const today = new Date().toISOString().split("T")[0];
 
@@ -113,6 +135,7 @@ export default function ActivityForm({ taxonomy, initialData }: ActivityFormProp
               onChange={(e) => {
                 setWingId(e.target.value);
                 setCategoryId("");
+                setActivityTypeId("");
               }}
               required
             >
@@ -128,7 +151,10 @@ export default function ActivityForm({ taxonomy, initialData }: ActivityFormProp
               name="category_id"
               className="w-full border border-gray-300 rounded p-2"
               value={categoryId}
-              onChange={(e) => setCategoryId(e.target.value)}
+              onChange={(e) => {
+                setCategoryId(e.target.value);
+                setActivityTypeId("");
+              }}
               required
               disabled={!wingId}
             >
@@ -143,7 +169,8 @@ export default function ActivityForm({ taxonomy, initialData }: ActivityFormProp
             <select
               name="activity_type_id"
               className="w-full border border-gray-300 rounded p-2"
-              defaultValue={initialData?.activity_type_id || ""}
+              value={activityTypeId}
+              onChange={(e) => setActivityTypeId(e.target.value)}
               required
               disabled={!categoryId}
             >
@@ -228,6 +255,50 @@ export default function ActivityForm({ taxonomy, initialData }: ActivityFormProp
           </div>
         </div>
       </div>
+
+
+
+      {customFields.length > 0 && (
+        <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+          <h2 className="text-xl font-semibold text-maroon mb-4">Additional Details</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {customFields.map((field) => (
+              <div key={field.id}>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  {field.label}
+                </label>
+                {field.field_type === 'number' && (
+                  <input
+                    type="number"
+                    min="0"
+                    name={`custom_${field.field_key}`}
+                    defaultValue={initialData?.custom_fields?.[field.field_key] || ""}
+                    className="w-full border border-gray-300 rounded p-2"
+                    required={field.is_required}
+                  />
+                )}
+                {field.field_type === 'text' && (
+                  <input
+                    type="text"
+                    name={`custom_${field.field_key}`}
+                    defaultValue={initialData?.custom_fields?.[field.field_key] || ""}
+                    className="w-full border border-gray-300 rounded p-2"
+                    required={field.is_required}
+                  />
+                )}
+                {field.field_type === 'textarea' && (
+                  <textarea
+                    name={`custom_${field.field_key}`}
+                    defaultValue={initialData?.custom_fields?.[field.field_key] || ""}
+                    className="w-full border border-gray-300 rounded p-2 h-24"
+                    required={field.is_required}
+                  />
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
         <h2 className="text-xl font-semibold text-maroon mb-4">Remarks</h2>

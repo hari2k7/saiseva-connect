@@ -13,6 +13,7 @@ type ReportBuilderClientProps = {
   activityTypes: any[];
   samithis: any[];
   savedReports: any[];
+  fieldDefinitions: any[];
   isConvenorMode?: boolean;
 };
 
@@ -22,6 +23,7 @@ export default function ReportBuilderClient({
   activityTypes,
   samithis,
   savedReports,
+  fieldDefinitions,
   isConvenorMode = false,
 }: ReportBuilderClientProps) {
   const [startDate, setStartDate] = useState("");
@@ -146,21 +148,14 @@ export default function ReportBuilderClient({
     setEndDate(new Date(end.getTime() - tzoffset).toISOString().split('T')[0]);
   };
 
-  const handleExportExcel = async () => {
-    setErrorMsg(null);
-    try {
-      const data = await exportReportAction(getFilters());
-      if (!data || data.length === 0) {
-        setErrorMsg("No data to export");
-        return;
-      }
-
-      const formattedData = data.map((row: any) => ({
+  const formatExportData = (data: any[]) => {
+    return data.map((row: any) => {
+      const baseRow: any = {
         "ID": row.id,
         "Samithi": row.samithi_name,
         "Wing": row.wing_name,
         "Category": row.category_name,
-        "Activity Type": row.activity_name,
+        "Activity Type": row.activity_type_name,
         "Date": row.activity_date,
         "Time": row.activity_time,
         "Location": row.location_name,
@@ -172,7 +167,29 @@ export default function ReportBuilderClient({
         [FIELD_LABELS.female_sevadals]: row.female_sevadals,
         [FIELD_LABELS.total_sevadals]: row.total_sevadals,
         "Remarks": row.remarks,
-      }));
+      };
+
+      // Add all possible custom fields as columns, matching the dynamic field_definitions
+      fieldDefinitions.forEach((fd) => {
+        baseRow[fd.label] = row.custom_fields && row.custom_fields[fd.field_key] !== undefined 
+          ? row.custom_fields[fd.field_key] 
+          : "";
+      });
+
+      return baseRow;
+    });
+  };
+
+  const handleExportExcel = async () => {
+    setErrorMsg(null);
+    try {
+      const data = await exportReportAction(getFilters());
+      if (!data || data.length === 0) {
+        setErrorMsg("No data to export");
+        return;
+      }
+
+      const formattedData = formatExportData(data);
       console.log("=== EXPORT DATA FIRST ROW ===", JSON.stringify(formattedData[0], null, 2));
       const worksheet = XLSX.utils.json_to_sheet(formattedData);
       const workbook = XLSX.utils.book_new();
@@ -193,24 +210,7 @@ export default function ReportBuilderClient({
         return;
       }
       
-      const formattedData = data.map((row: any) => ({
-        "ID": row.id,
-        "Samithi": row.samithi_name,
-        "Wing": row.wing_name,
-        "Category": row.category_name,
-        "Activity Type": row.activity_name,
-        "Date": row.activity_date,
-        "Time": row.activity_time,
-        "Location": row.location_name,
-        [FIELD_LABELS.male_participants]: row.male_participants,
-        [FIELD_LABELS.female_participants]: row.female_participants,
-        [FIELD_LABELS.children_participants]: row.children_participants,
-        [FIELD_LABELS.total_beneficiaries]: row.total_beneficiaries,
-        [FIELD_LABELS.male_sevadals]: row.male_sevadals,
-        [FIELD_LABELS.female_sevadals]: row.female_sevadals,
-        [FIELD_LABELS.total_sevadals]: row.total_sevadals,
-        "Remarks": row.remarks,
-      }));
+      const formattedData = formatExportData(data);
       const worksheet = XLSX.utils.json_to_sheet(formattedData);
       const csv = XLSX.utils.sheet_to_csv(worksheet);
       

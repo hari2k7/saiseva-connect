@@ -16,6 +16,7 @@ export default async function NewActivityPage({
   }
 
   let wings, categories, activityTypes;
+  let fieldDefinitions: any[] = [];
   let initialData = null;
 
   try {
@@ -23,6 +24,7 @@ export default async function NewActivityPage({
     wings = await query(`SELECT id, name FROM wings WHERE is_active = true ORDER BY name`);
     categories = await query(`SELECT id, name, wing_id FROM categories WHERE is_active = true ORDER BY name`);
     activityTypes = await query(`SELECT id, name, category_id FROM activity_types WHERE is_active = true ORDER BY name`);
+    fieldDefinitions = await query(`SELECT * FROM field_definitions ORDER BY sort_order`);
 
     if (searchParams.edit) {
       const editId = Number(searchParams.edit);
@@ -85,7 +87,7 @@ export default async function NewActivityPage({
     );
   }
 
-  const taxonomy = { wings, categories, activityTypes };
+  const taxonomy = { wings, categories, activityTypes, fieldDefinitions };
 
   return (
     <div className="max-w-4xl mx-auto p-4 py-8">

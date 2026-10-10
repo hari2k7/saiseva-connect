@@ -174,7 +174,8 @@ export async function generateReportAction(filters: ReportFilters, page = 1, lim
         a.female_participants,
         a.children_participants,
         a.male_sevadals,
-        a.female_sevadals
+        a.female_sevadals,
+        a.custom_fields
       FROM activities a
       JOIN samithis s ON a.samithi_id = s.id
       JOIN wings w ON a.wing_id = w.id
@@ -290,7 +291,8 @@ export async function exportReportAction(filters: ReportFilters) {
         a.male_sevadals,
         a.female_sevadals,
         COALESCE(a.male_sevadals, 0) + COALESCE(a.female_sevadals, 0) AS total_sevadals,
-        a.remarks
+        a.remarks,
+        a.custom_fields
       FROM activities a
       JOIN samithis s ON a.samithi_id = s.id
       JOIN wings w ON a.wing_id = w.id

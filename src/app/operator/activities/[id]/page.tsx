@@ -22,6 +22,7 @@ export default async function ActivityDetailPage({
 
   let res;
   let auditLogs;
+  let fieldDefinitions: any[] = [];
   
   try {
     res = await query(
@@ -50,6 +51,8 @@ export default async function ActivityDetailPage({
        ORDER BY al.created_at DESC`,
       [activityId]
     );
+
+    fieldDefinitions = await query(`SELECT * FROM field_definitions ORDER BY sort_order`);
   } catch (err) {
     return (
       <div className="max-w-4xl mx-auto p-4 py-8">
@@ -72,6 +75,13 @@ export default async function ActivityDetailPage({
   }
 
   const activity = res[0];
+  
+  const customFields = fieldDefinitions.filter(
+    (fd) => 
+      (fd.scope === 'activity_type' && String(fd.activity_type_id) === String(activity.activity_type_id)) ||
+      (fd.scope === 'category' && String(fd.category_id) === String(activity.category_id)) ||
+      (fd.scope === 'global')
+  );
 
   return (
     <div className="max-w-4xl mx-auto p-4 py-8">
@@ -178,6 +188,23 @@ export default async function ActivityDetailPage({
               </div>
             </div>
           </section>
+
+          {/* Additional Details Section */}
+          {customFields.length > 0 && (
+            <section>
+              <h2 className="text-lg font-semibold text-maroon border-b pb-2 mb-4">Additional Details</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {customFields.map((field) => (
+                  <div key={field.id}>
+                    <dt className="text-sm font-medium text-gray-500">{field.label}</dt>
+                    <dd className="mt-1 text-sm text-gray-900">
+                      {activity.custom_fields?.[field.field_key] ?? "N/A"}
+                    </dd>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
 
           {/* Remarks Section */}
           <section>
