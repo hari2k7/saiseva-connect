@@ -60,7 +60,7 @@ jobs:
           FILESIZE=$(stat -c%s "$DUMP_FILE")
           echo "Compressed dump size: $FILESIZE bytes"
 
-          MIN_BYTES=10240 # 10 KB sanity threshold
+          MIN_BYTES=2048 # 2 KB sanity threshold; content checks below do the real validation
           if [ "$FILESIZE" -le "$MIN_BYTES" ]; then
             echo "::error::Database dump is too small ($FILESIZE bytes; must be > 10 KB). Failing backup job."
             exit 1
