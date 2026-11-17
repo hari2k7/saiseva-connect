@@ -78,7 +78,7 @@ export default function ActivityForm({ taxonomy, initialData }: ActivityFormProp
       (fd.scope === 'global')
   );
 
-  const today = new Date().toISOString().split("T")[0];
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
 
   const handleAction = async (formData: FormData) => {
     setErrorMsg(null);
@@ -192,7 +192,7 @@ export default function ActivityForm({ taxonomy, initialData }: ActivityFormProp
               type="date"
               name="activity_date"
               max={today}
-              defaultValue={initialData?.activity_date ? new Date(initialData.activity_date).toISOString().split("T")[0] : ""}
+              defaultValue={initialData?.activity_date ? new Date(initialData.activity_date).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }) : ""}
               className="w-full border border-gray-300 rounded p-2"
               required
             />
