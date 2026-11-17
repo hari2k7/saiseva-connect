@@ -52,7 +52,9 @@ jobs:
           ENCRYPTED_FILE="${BACKUP_DIR}/saiseva-backup-${BACKUP_DATE}.sql.gz.gpg"
 
           echo "Running pg_dump for public schema..."
-          pg_dump "$DATABASE_URL" --schema=public --no-owner --no-privileges | gzip > "$DUMP_FILE"
+          PG_DUMP="/usr/lib/postgresql/${PG_MAJOR_VERSION}/bin/pg_dump"
+          "$PG_DUMP" --version
+          "$PG_DUMP" "$DATABASE_URL" --schema=public --no-owner --no-privileges | gzip > "$DUMP_FILE"
 
           echo "Validating database dump size..."
           FILESIZE=$(stat -c%s "$DUMP_FILE")
@@ -70,6 +72,8 @@ jobs:
             exit 1
           fi
 
+          if ! zcat "$DUMP_FILE" | grep "public.samithis" > /dev/null; then
+            echo "::error::Decompressed dump validation failed: missing data/schema for 'public.samithis'."
           if ! zcat "$DUMP_FILE" | grep "^COPY public.samithis" > /dev/null; then
             echo "::error::Decompressed dump validation failed: missing data for 'public.samithis'."
             exit 1
