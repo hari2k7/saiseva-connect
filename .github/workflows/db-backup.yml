@@ -1,0 +1,101 @@
+name: Database Backup
+
+on:
+  schedule:
+    # 20:30 UTC daily (approx 02:00 AM IST next day)
+    - cron: '30 20 * * *'
+  workflow_dispatch:
+
+env:
+  PG_MAJOR_VERSION: '17'
+  BACKUP_DIR: './backups'
+
+jobs:
+  backup:
+    name: Backup and Encrypt Database
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install PostgreSQL ${{ env.PG_MAJOR_VERSION }} Client (PGDG)
+        run: |
+          sudo apt-get install -y curl ca-certificates gnupg lsb-release
+          sudo install -d /etc/apt/keyrings
+          curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo gpg --dearmor -o /etc/apt/keyrings/postgresql.gpg
+          echo "deb [signed-by=/etc/apt/keyrings/postgresql.gpg] http://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-${{ env.PG_MAJOR_VERSION }}
+          pg_dump --version
+
+      - name: Dump, Validate, and Encrypt Database
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${DATABASE_URL:-}" ]; then
+            echo "::error::DATABASE_URL secret is not set!"
+            exit 1
+          fi
+
+          if [ -z "${BACKUP_PASSPHRASE:-}" ]; then
+            echo "::error::BACKUP_PASSPHRASE secret is not set!"
+            exit 1
+          fi
+
+          mkdir -p "$BACKUP_DIR"
+          BACKUP_DATE=$(TZ='Asia/Kolkata' date +%Y-%m-%d)
+          DUMP_FILE="${BACKUP_DIR}/saiseva-backup-${BACKUP_DATE}.sql.gz"
+          ENCRYPTED_FILE="${BACKUP_DIR}/saiseva-backup-${BACKUP_DATE}.sql.gz.gpg"
+
+          echo "Running pg_dump for public schema..."
+          pg_dump "$DATABASE_URL" --schema=public --no-owner --no-privileges | gzip > "$DUMP_FILE"
+
+          echo "Validating database dump size..."
+          FILESIZE=$(stat -c%s "$DUMP_FILE")
+          echo "Compressed dump size: $FILESIZE bytes"
+
+          MIN_BYTES=10240 # 10 KB sanity threshold
+          if [ "$FILESIZE" -le "$MIN_BYTES" ]; then
+            echo "::error::Database dump is too small ($FILESIZE bytes; must be > 10 KB). Failing backup job."
+            exit 1
+          fi
+
+          echo "Validating decompressed dump contents..."
+          if ! zcat "$DUMP_FILE" | grep "CREATE TABLE public.activities" > /dev/null; then
+            echo "::error::Decompressed dump validation failed: missing 'CREATE TABLE public.activities'."
+            exit 1
+          fi
+
+          if ! zcat "$DUMP_FILE" | grep "^COPY public.samithis" > /dev/null; then
+            echo "::error::Decompressed dump validation failed: missing data for 'public.samithis'."
+            exit 1
+          fi
+
+          echo "Validation succeeded. Encrypting with GPG (AES-256)..."
+          printf '%s' "$BACKUP_PASSPHRASE" | gpg \
+            --batch \
+            --yes \
+            --pinentry-mode loopback \
+            --passphrase-fd 0 \
+            --symmetric \
+            --cipher-algo AES256 \
+            -o "$ENCRYPTED_FILE" \
+            "$DUMP_FILE"
+
+          # Immediately remove the unencrypted dump file
+          rm -f "$DUMP_FILE"
+
+          echo "BACKUP_FILE=${ENCRYPTED_FILE}" >> "$GITHUB_ENV"
+          echo "BACKUP_DATE=${BACKUP_DATE}" >> "$GITHUB_ENV"
+
+      - name: Upload encrypted backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: db-backup-${{ env.BACKUP_DATE }}
+          path: ${{ env.BACKUP_FILE }}
+          retention-days: 30
+          if-no-files-found: error
