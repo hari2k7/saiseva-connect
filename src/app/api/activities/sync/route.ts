@@ -34,10 +34,8 @@ export async function POST(req: NextRequest) {
     const activityDateStr = payload.activity_date || null;
     
     if (activityDateStr) {
-      const activityDate = new Date(activityDateStr);
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      if (activityDate > today) {
+      const todayIST = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+      if (activityDateStr > todayIST) {
         return NextResponse.json({ error: "Future date not allowed" }, { status: 400 });
       }
     }

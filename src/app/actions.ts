@@ -73,10 +73,8 @@ export async function saveActivityAction(status: "draft" | "submitted", formData
     }
     
     if (activityDateStr) {
-      const activityDate = new Date(activityDateStr);
-      const today = new Date();
-      today.setHours(0, 0, 0, 0); // Normalize to start of day for accurate date comparison
-      if (activityDate > today) {
+      const todayIST = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+      if (activityDateStr > todayIST) {
         redirect(`/activities/new${id ? `?edit=${id}&` : '?'}error=future_date`);
       }
     }
