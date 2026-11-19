@@ -9,7 +9,9 @@ const styles = StyleSheet.create({
     padding: 30,
     fontSize: 10,
     fontFamily: 'Helvetica',
-    lineHeight: 1.4,
+    // No page-wide lineHeight: in @react-pdf 4.x it breaks the fixed "Page X of Y"
+    // footer once the report runs past a few pages ("unsupported number" error).
+    // Line spacing is set on each activity block below instead.
     color: '#333333',
   },
   header: {
@@ -260,7 +262,7 @@ export default function OfficialReportDocument({ data, filters, filterNames }: O
           {details.map((activity: any, index: number) => {
             const dateStr = activity.activity_date ? new Date(activity.activity_date).toLocaleDateString() : 'N/A';
             return (
-              <View key={`act-${activity.id}-${index}`} style={{ marginBottom: 15, paddingBottom: 15, borderBottomWidth: 1, borderBottomColor: '#dddddd' }} wrap={false}>
+              <View key={`act-${activity.id}-${index}`} style={{ lineHeight: 1.4, marginBottom: 15, paddingBottom: 15, borderBottomWidth: 1, borderBottomColor: '#dddddd' }} wrap={false}>
                 {/* Header Line */}
                 <View style={{ flexDirection: 'row', backgroundColor: '#f9f9f9', padding: 6, marginBottom: 6 }}>
                   <Text style={{ fontFamily: 'Helvetica-Bold', flex: 1 }}>

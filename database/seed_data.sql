@@ -2,9 +2,9 @@
 -- Seed data for SSSSO Coimbatore District Platform
 -- Source: original project spec, Sections 4, 7, 8, 9
 --
--- NOTE ON PASSWORDS: all hardcoded to 'changeme123' for Phase 1
--- dev/testing only. Never use this in anything resembling
--- production. Replace with real auth before real users touch it.
+-- NOTE ON PASSWORDS: accounts are created without passwords. Set them with
+--   node --env-file=.env scripts/set-passwords.mjs credentials.csv
+-- (or --generate credentials-new.csv for random ones).
 --
 -- Youth Wing is intentionally NOT seeded — pending per spec Section 10.
 -- ============================================================
@@ -40,39 +40,39 @@ INSERT INTO samithis (district_id, name) VALUES
   ((SELECT id FROM districts LIMIT 1), 'Co Operative Colony, Mettupalayam'),
   ((SELECT id FROM districts LIMIT 1), 'Veerapandi Pirivu');
 
--- ---------- Convenor users (one per Samithi, hardcoded creds) ----------
+-- ---------- Convenor users (one per Samithi) ----------
 -- username pattern: samithi slug + '_convenor'
-INSERT INTO users (name, username, password, role, samithi_id) VALUES
-  ('Durai Sairam', 'ganapathy_convenor', 'changeme123', 'convenor', (SELECT id FROM samithis WHERE name='Ganapathy')),
-  ('Balasubramaniam Sairam', 'kovaipudur_convenor', 'changeme123', 'convenor', (SELECT id FROM samithis WHERE name='Kovaipudur')),
-  ('B. Ravishankar Sairam', 'kuniyamuthur_convenor', 'changeme123', 'convenor', (SELECT id FROM samithis WHERE name='Kuniyamuthur')),
-  ('Mahendran Sairam', 'kuppanaickenpalayam_convenor', 'changeme123', 'convenor', (SELECT id FROM samithis WHERE name='Kuppanaicken Palayam')),
-  ('Palanisamy Sairam', 'machampalayam_convenor', 'changeme123', 'convenor', (SELECT id FROM samithis WHERE name='Machampalayam')),
-  ('Sukumar Sairam', 'ondipudur_convenor', 'changeme123', 'convenor', (SELECT id FROM samithis WHERE name='Ondipudur')),
-  ('Gopalakrishnan Sairam', 'peelamedu_convenor', 'changeme123', 'convenor', (SELECT id FROM samithis WHERE name='Peelamedu')),
-  ('Kasiviswanathan Sairam', 'podanur_convenor', 'changeme123', 'convenor', (SELECT id FROM samithis WHERE name='Podanur')),
-  ('Shankar Sairam', 'racecourse_convenor', 'changeme123', 'convenor', (SELECT id FROM samithis WHERE name='Race Course')),
-  ('Palanisamy Sairam', 'ravathur_convenor', 'changeme123', 'convenor', (SELECT id FROM samithis WHERE name='Ravathur')),
-  ('Sundararajan Sairam', 'ramanathapuram_convenor', 'changeme123', 'convenor', (SELECT id FROM samithis WHERE name='Ramanathapuram')),
-  ('Sai Karthick S M Sairam', 'rspuram_convenor', 'changeme123', 'convenor', (SELECT id FROM samithis WHERE name='RS Puram')),
-  ('Venkatramani Sairam', 'saibabacolony_convenor', 'changeme123', 'convenor', (SELECT id FROM samithis WHERE name='Saibaba Colony')),
-  ('Raveendran Sairam', 'samichettipalayam_convenor', 'changeme123', 'convenor', (SELECT id FROM samithis WHERE name='Samichettipalayam')),
-  ('R Raja Sairam', 'singanallur_convenor', 'changeme123', 'convenor', (SELECT id FROM samithis WHERE name='Singanallur')),
-  ('N. Siva Subramanyam Sairam', 'sivanandacolony_convenor', 'changeme123', 'convenor', (SELECT id FROM samithis WHERE name='Sivananda Colony')),
-  ('Rajesh Sairam', 'sriramnagar_convenor', 'changeme123', 'convenor', (SELECT id FROM samithis WHERE name='Sriram Nagar')),
-  ('Sivakumar Sairam', 'vadavalli_convenor', 'changeme123', 'convenor', (SELECT id FROM samithis WHERE name='Vadavalli')),
-  ('Mahendran Sairam', 'sulur_convenor', 'changeme123', 'convenor', (SELECT id FROM samithis WHERE name='Sulur')),
-  ('Sathyanarayanan Sairam', 'pollachi_convenor', 'changeme123', 'convenor', (SELECT id FROM samithis WHERE name='Pollachi')),
-  ('Rajasekhar Sairam', 'kotturmalayandipattinam_convenor', 'changeme123', 'convenor', (SELECT id FROM samithis WHERE name='Kottur Malayandi Pattinam')),
-  ('Shanmugavel Sairam', 'valparai_convenor', 'changeme123', 'convenor', (SELECT id FROM samithis WHERE name='Valparai')),
-  ('Vasudevan Sairam', 'annapooranipettai_convenor', 'changeme123', 'convenor', (SELECT id FROM samithis WHERE name='Annapoorani Pettai, Mettupalayam')),
-  ('G. Subash Sairam', 'coopcolony_convenor', 'changeme123', 'convenor', (SELECT id FROM samithis WHERE name='Co Operative Colony, Mettupalayam')),
-  ('Sundaramoorthy Sairam', 'veerapandipirivu_convenor', 'changeme123', 'convenor', (SELECT id FROM samithis WHERE name='Veerapandi Pirivu'));
+INSERT INTO users (name, username, role, samithi_id) VALUES
+  ('Durai Sairam', 'ganapathy_convenor', 'convenor', (SELECT id FROM samithis WHERE name='Ganapathy')),
+  ('Balasubramaniam Sairam', 'kovaipudur_convenor', 'convenor', (SELECT id FROM samithis WHERE name='Kovaipudur')),
+  ('B. Ravishankar Sairam', 'kuniyamuthur_convenor', 'convenor', (SELECT id FROM samithis WHERE name='Kuniyamuthur')),
+  ('Mahendran Sairam', 'kuppanaickenpalayam_convenor', 'convenor', (SELECT id FROM samithis WHERE name='Kuppanaicken Palayam')),
+  ('Palanisamy Sairam', 'machampalayam_convenor', 'convenor', (SELECT id FROM samithis WHERE name='Machampalayam')),
+  ('Sukumar Sairam', 'ondipudur_convenor', 'convenor', (SELECT id FROM samithis WHERE name='Ondipudur')),
+  ('Gopalakrishnan Sairam', 'peelamedu_convenor', 'convenor', (SELECT id FROM samithis WHERE name='Peelamedu')),
+  ('Kasiviswanathan Sairam', 'podanur_convenor', 'convenor', (SELECT id FROM samithis WHERE name='Podanur')),
+  ('Shankar Sairam', 'racecourse_convenor', 'convenor', (SELECT id FROM samithis WHERE name='Race Course')),
+  ('Palanisamy Sairam', 'ravathur_convenor', 'convenor', (SELECT id FROM samithis WHERE name='Ravathur')),
+  ('Sundararajan Sairam', 'ramanathapuram_convenor', 'convenor', (SELECT id FROM samithis WHERE name='Ramanathapuram')),
+  ('Sai Karthick S M Sairam', 'rspuram_convenor', 'convenor', (SELECT id FROM samithis WHERE name='RS Puram')),
+  ('Venkatramani Sairam', 'saibabacolony_convenor', 'convenor', (SELECT id FROM samithis WHERE name='Saibaba Colony')),
+  ('Raveendran Sairam', 'samichettipalayam_convenor', 'convenor', (SELECT id FROM samithis WHERE name='Samichettipalayam')),
+  ('R Raja Sairam', 'singanallur_convenor', 'convenor', (SELECT id FROM samithis WHERE name='Singanallur')),
+  ('N. Siva Subramanyam Sairam', 'sivanandacolony_convenor', 'convenor', (SELECT id FROM samithis WHERE name='Sivananda Colony')),
+  ('Rajesh Sairam', 'sriramnagar_convenor', 'convenor', (SELECT id FROM samithis WHERE name='Sriram Nagar')),
+  ('Sivakumar Sairam', 'vadavalli_convenor', 'convenor', (SELECT id FROM samithis WHERE name='Vadavalli')),
+  ('Mahendran Sairam', 'sulur_convenor', 'convenor', (SELECT id FROM samithis WHERE name='Sulur')),
+  ('Sathyanarayanan Sairam', 'pollachi_convenor', 'convenor', (SELECT id FROM samithis WHERE name='Pollachi')),
+  ('Rajasekhar Sairam', 'kotturmalayandipattinam_convenor', 'convenor', (SELECT id FROM samithis WHERE name='Kottur Malayandi Pattinam')),
+  ('Shanmugavel Sairam', 'valparai_convenor', 'convenor', (SELECT id FROM samithis WHERE name='Valparai')),
+  ('Vasudevan Sairam', 'annapooranipettai_convenor', 'convenor', (SELECT id FROM samithis WHERE name='Annapoorani Pettai, Mettupalayam')),
+  ('G. Subash Sairam', 'coopcolony_convenor', 'convenor', (SELECT id FROM samithis WHERE name='Co Operative Colony, Mettupalayam')),
+  ('Sundaramoorthy Sairam', 'veerapandipirivu_convenor', 'convenor', (SELECT id FROM samithis WHERE name='Veerapandi Pirivu'));
 
--- ---------- District Operator + Admin (hardcoded, no Samithi) ----------
-INSERT INTO users (name, username, password, role, samithi_id) VALUES
-  ('District Operator', 'operator', 'changeme123', 'operator', NULL),
-  ('Platform Admin', 'admin', 'changeme123', 'admin', NULL);
+-- ---------- District Operator + Admin (no Samithi) ----------
+INSERT INTO users (name, username, role, samithi_id) VALUES
+  ('District Operator', 'operator', 'operator', NULL),
+  ('Platform Admin', 'admin', 'admin', NULL);
 
 -- ============================================================
 -- Wings (Youth Wing intentionally omitted — pending)

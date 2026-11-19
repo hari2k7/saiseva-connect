@@ -6,10 +6,9 @@ type ReportViewProps = {
   filters: any;
   page: number;
   onPageChange: (newPage: number) => void;
-  fullDetails?: any[]; // Passed when printing
 };
 
-export default function ReportView({ reportData, filters, page, onPageChange, fullDetails }: ReportViewProps) {
+export default function ReportView({ reportData, filters, page, onPageChange }: ReportViewProps) {
   if (!reportData) return null;
 
   const { summary, breakdowns, details, pagination } = reportData;
@@ -167,109 +166,6 @@ export default function ReportView({ reportData, filters, page, onPageChange, fu
       </div>
 
 
-      {/* ================================================== */}
-      {/* PRINT VIEW (Hidden on screen, shown in print)      */}
-      {/* Uses explicit classes defined in globals.css @media print */}
-      {/* ================================================== */}
-      {fullDetails && (
-        <div className="print-only">
-          <div className="print-report-header">
-            <h1>Sri Sathya Sai Seva Organisations</h1>
-            <h2>Coimbatore District</h2>
-            <p>Activity Report</p>
-            <p>Period: {dateRangeStr}</p>
-          </div>
-
-          <div className="print-summary-grid">
-            <div className="print-summary-box">
-              <h4>Total Activities</h4>
-              <div className="value">{summary.total_activities}</div>
-            </div>
-            <div className="print-summary-box">
-              <h4>{FIELD_LABELS.total_beneficiaries}</h4>
-              <div className="value">{summary.total_beneficiaries}</div>
-              <div className="subtext">{summary.male_participants} M | {summary.female_participants} F | {summary.children_participants} C</div>
-            </div>
-            <div className="print-summary-box">
-              <h4>{FIELD_LABELS.total_sevadals}</h4>
-              <div className="value">{summary.total_sevadals}</div>
-              <div className="subtext">{summary.male_sevadals} M | {summary.female_sevadals} F</div>
-            </div>
-          </div>
-
-          <div className="print-breakdown-grid">
-            {breakdowns.wing.length > 0 && (
-              <div className="print-breakdown-col">
-                <div className="print-section-title">Activities by Wing</div>
-                <table className="print-table">
-                  <tbody>
-                    {breakdowns.wing.map((w: any) => (
-                      <tr key={w.name}>
-                        <td>{w.name}</td>
-                        <td style={{textAlign: 'right'}}>{w.count}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-            
-            {breakdowns.samithi.length > 0 && (
-              <div className="print-breakdown-col">
-                <div className="print-section-title">Activities by Samithi</div>
-                <table className="print-table">
-                  <tbody>
-                    {breakdowns.samithi.map((s: any) => (
-                      <tr key={s.name}>
-                        <td>{s.name}</td>
-                        <td style={{textAlign: 'right'}}>{s.count}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-
-          <div className="page-break-before">
-            <div className="print-section-title">Detailed Activities ({fullDetails.length} total)</div>
-            <table className="print-table">
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Samithi</th>
-                  <th>Wing / Category</th>
-                  <th>Activity Type</th>
-                  <th>Beneficiaries</th>
-                  <th>Sevadals</th>
-                </tr>
-              </thead>
-              <tbody>
-                {fullDetails.map((activity: any) => (
-                  <tr key={activity.id}>
-                    <td>
-                      {activity.activity_date ? new Date(activity.activity_date).toLocaleDateString() : 'N/A'}
-                    </td>
-                    <td>{activity.samithi_name}</td>
-                    <td>
-                      {activity.wing_name}<br/>
-                      <span style={{fontSize: '0.85em', color: '#555'}}>{activity.category_name}</span>
-                    </td>
-                    <td>{activity.activity_type_name}</td>
-                    <td style={{textAlign: 'right'}}>{activity.total_beneficiaries}</td>
-                    <td style={{textAlign: 'right'}}>{activity.total_sevadals}</td>
-                  </tr>
-                ))}
-                {fullDetails.length === 0 && (
-                  <tr>
-                    <td colSpan={6} style={{textAlign: 'center'}}>No activities found.</td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
     </>
   );
 }

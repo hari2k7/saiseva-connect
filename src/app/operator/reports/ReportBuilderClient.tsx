@@ -159,56 +159,6 @@ export default function ReportBuilderClient({
     }
   };
 
-  const handleExportCSV = async () => {
-    setErrorMsg(null);
-    try {
-      const data = await exportReportAction(getFilters());
-      if (!data || data.length === 0) {
-        setErrorMsg("No data to export");
-        return;
-      }
-      
-      const formattedData = formatExportData(data);
-      const worksheet = XLSX.utils.json_to_sheet(formattedData);
-      const csv = XLSX.utils.sheet_to_csv(worksheet);
-      
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const link = document.createElement("a");
-      const url = URL.createObjectURL(blob);
-      link.setAttribute("href", url);
-      link.setAttribute("download", `report_${new Date().toISOString().split('T')[0]}.csv`);
-      link.style.visibility = 'hidden';
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    } catch (err) {
-      console.error(err);
-      setErrorMsg("Export failed");
-    }
-  };
-
-  const [fullPrintDetails, setFullPrintDetails] = useState<any[] | undefined>(undefined);
-
-  const handlePrint = async () => {
-    setErrorMsg(null);
-    try {
-      setIsLoading(true);
-      // Fetch full unpaginated details specifically for the print view
-      const data = await exportReportAction(getFilters());
-      setFullPrintDetails(data);
-      
-      // Give React a moment to render the print layout into the DOM before triggering print
-      setTimeout(() => {
-        window.print();
-        setIsLoading(false);
-      }, 500);
-    } catch (err) {
-      console.error(err);
-      setErrorMsg("Failed to prepare print layout");
-      setIsLoading(false);
-    }
-  };
-
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
 
   const handleDownloadOfficialPDF = async () => {
@@ -348,14 +298,8 @@ export default function ReportBuilderClient({
       {/* Export Toolbar (Hidden in print) */}
       {reportData && (
         <div className="flex justify-end space-x-3 mb-4 print:hidden">
-          <button onClick={handleExportCSV} className="px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-maroon">
-            Export CSV
-          </button>
           <button onClick={handleExportExcel} className="px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-green-700 bg-green-50 hover:bg-green-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500">
             Export Excel
-          </button>
-          <button onClick={handlePrint} className="px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-blue-700 bg-blue-50 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
-            Print / Quick PDF
           </button>
           <button 
             onClick={handleDownloadOfficialPDF} 
@@ -373,7 +317,6 @@ export default function ReportBuilderClient({
         filters={reportData?.filters || {}} 
         page={page}
         onPageChange={handleGenerate}
-        fullDetails={fullPrintDetails}
       />
     </div>
   );

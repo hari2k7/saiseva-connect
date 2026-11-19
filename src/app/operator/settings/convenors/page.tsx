@@ -17,11 +17,9 @@ export default async function ConvenorsPage() {
 
   return (
     <div>
-      <p className="text-sm text-gray-500 mb-6">
-        {canEdit
-          ? "Update a Samithi's convenor when they change. Past activities keep the name of the convenor who entered them."
-          : "Current convenor for each Samithi. Only the operator can make changes."}
-      </p>
+      {!canEdit && (
+        <p className="text-sm text-gray-500 mb-6">Only the operator can make changes.</p>
+      )}
 
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 divide-y divide-gray-200">
         {rows.map((r: any) => (

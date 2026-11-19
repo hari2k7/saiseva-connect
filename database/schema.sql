@@ -33,12 +33,11 @@ CREATE TYPE user_role AS ENUM ('convenor', 'operator', 'admin');
 CREATE TABLE users (
   id            SERIAL PRIMARY KEY,
   name          TEXT NOT NULL,
-  username      TEXT NOT NULL UNIQUE,   -- used for hardcoded login for now
-  password      TEXT NOT NULL,          -- PLAINTEXT FOR NOW — replace with hashed password + real auth before launch
-  role          user_role NOT NULL,
+  username      TEXT NOT NULL UNIQUE,   -- internal key; matches credentials.csv rows for scripts/set-passwords.mjs
+  role         user_role NOT NULL,
   samithi_id    INTEGER REFERENCES samithis(id), -- set for convenors, NULL for operator/admin
   phone         TEXT,                   -- convenor contact, edited by the operator
-  password_hash TEXT,                   -- bcrypt hash; login uses this, not `password`
+  password_hash TEXT,                   -- bcrypt hash, set by scripts/set-passwords.mjs or Settings → Logins
   token_version INTEGER NOT NULL DEFAULT 0, -- bumped on reset to log out old sessions
   last_login_at TIMESTAMPTZ,
   is_active     BOOLEAN NOT NULL DEFAULT TRUE,
@@ -85,7 +84,8 @@ CREATE TABLE field_definitions (
   field_type        TEXT NOT NULL,      -- 'number' | 'text' | 'textarea' | 'date' | 'time' | 'select' | 'url'
   is_required       BOOLEAN NOT NULL DEFAULT FALSE,
   options           JSONB,              -- for 'select' fields, e.g. ["Option A", "Option B"]
-  sort_order        INTEGER NOT NULL DEFAULT 0
+  sort_order        INTEGER NOT NULL DEFAULT 0,
+  is_active         BOOLEAN NOT NULL DEFAULT TRUE -- false = hidden from the form, label kept for reports
 );
 
 -- ---------- Activity submissions ----------

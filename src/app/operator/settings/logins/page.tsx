@@ -29,11 +29,9 @@ export default async function LoginsPage() {
 
   return (
     <div>
-      <p className="text-sm text-gray-500 mb-6">
-        {canReset
-          ? "If a convenor forgets the password, reset it here. The new password is shown once; pass it on by phone. Phones still using the old password are signed out."
-          : "Login accounts and when they were last used. Only the operator can reset passwords."}
-      </p>
+      {!canReset && (
+        <p className="text-sm text-gray-500 mb-6">Only the operator can reset passwords.</p>
+      )}
 
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 divide-y divide-gray-200">
         {accounts.map((a: any) => (
