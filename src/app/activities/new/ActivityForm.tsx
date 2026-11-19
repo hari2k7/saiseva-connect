@@ -1,7 +1,8 @@
 "use client";
 
 import { saveActivityAction } from "@/app/actions";
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
+import PhotoPicker from "./PhotoPicker";
 import { useRouter } from "next/navigation";
 import { useFormStatus } from "react-dom";
 import { newClientRef, queueActivitySubmission } from "@/lib/offline";
@@ -32,10 +33,13 @@ type ActivityFormProps = {
   taxonomy: TaxonomyData;
   initialData?: any;
   samithiId: number;
+  initialPhotos?: { publicId: string; thumb: string }[];
 };
 
-function SubmitButtons({ isEditing }: { isEditing: boolean }) {
+function SubmitButtons({ isEditing, photosBusy }: { isEditing: boolean; photosBusy: boolean }) {
   const { pending } = useFormStatus();
+  // While a photo is still uploading, saving would leave it out.
+  const blocked = pending || photosBusy;
 
   return (
     <div className="flex justify-end space-x-4">
@@ -43,25 +47,25 @@ function SubmitButtons({ isEditing }: { isEditing: boolean }) {
         type="submit"
         name="action_status"
         value="draft"
-        disabled={pending}
+        disabled={blocked}
         className="px-6 py-2 border border-gray-300 text-gray-700 rounded hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
       >
-        {pending ? "Saving..." : "Save Draft"}
+        {pending ? "Saving..." : photosBusy ? "Uploading photos..." : "Save Draft"}
       </button>
       <button
         type="submit"
         name="action_status"
         value="submitted"
-        disabled={pending}
+        disabled={blocked}
         className="px-6 py-2 bg-maroon text-white rounded hover:bg-red-900 disabled:opacity-50 disabled:cursor-not-allowed"
       >
-        {pending ? "Submitting..." : "Submit Activity"}
+        {pending ? "Submitting..." : photosBusy ? "Uploading photos..." : "Submit Activity"}
       </button>
     </div>
   );
 }
 
-export default function ActivityForm({ taxonomy, initialData, samithiId }: ActivityFormProps) {
+export default function ActivityForm({ taxonomy, initialData, samithiId, initialPhotos = [] }: ActivityFormProps) {
   const [wingId, setWingId] = useState<string>(initialData?.wing_id?.toString() || "");
   const [categoryId, setCategoryId] = useState<string>(initialData?.category_id?.toString() || "");
   const [activityTypeId, setActivityTypeId] = useState<string>(initialData?.activity_type_id?.toString() || "");
@@ -84,6 +88,13 @@ export default function ActivityForm({ taxonomy, initialData, samithiId }: Activ
   // One ID per new entry, kept across retries, so the server never saves the same entry twice
   // (e.g. the first try reached the server but the reply was lost on a weak connection).
   const clientRefRef = useRef<string | null>(null);
+  // Photos of a new entry are uploaded into a folder named after this same ID, so it is
+  // created as soon as the first photo is added (and reused when the form is saved).
+  const getClientRef = useCallback(() => {
+    if (!clientRefRef.current) clientRefRef.current = newClientRef();
+    return clientRefRef.current;
+  }, []);
+  const [photosBusy, setPhotosBusy] = useState(false);
 
   const saveOffline = async (formData: FormData, status: string, note: string) => {
     const payload: Record<string, any> = Object.fromEntries(formData.entries());
@@ -321,6 +332,16 @@ export default function ActivityForm({ taxonomy, initialData, samithiId }: Activ
       )}
 
       <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+        <h2 className="text-xl font-semibold text-maroon mb-4">Photos</h2>
+        <PhotoPicker
+          initialPhotos={initialPhotos}
+          editId={initialData?.id ?? null}
+          getRef={getClientRef}
+          onBusyChange={setPhotosBusy}
+        />
+      </div>
+
+      <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
         <h2 className="text-xl font-semibold text-maroon mb-4">Remarks</h2>
         <textarea
           name="remarks"
@@ -329,7 +350,7 @@ export default function ActivityForm({ taxonomy, initialData, samithiId }: Activ
         />
       </div>
 
-      <SubmitButtons isEditing={!!initialData?.id} />
+      <SubmitButtons isEditing={!!initialData?.id} photosBusy={photosBusy} />
     </form>
   );
 }

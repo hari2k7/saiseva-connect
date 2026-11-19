@@ -3,6 +3,7 @@ import { query } from "@/lib/db";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import ActivityForm from "./ActivityForm";
+import { photosForActivity, PhotoView } from "@/lib/photos";
 
 export default async function NewActivityPage({
   searchParams,
@@ -18,6 +19,7 @@ export default async function NewActivityPage({
   let wings, categories, activityTypes;
   let fieldDefinitions: any[] = [];
   let initialData = null;
+  let initialPhotos: PhotoView[] = [];
 
   try {
     // Fetch active taxonomy
@@ -44,6 +46,7 @@ export default async function NewActivityPage({
           redirect("/activities?error=not_a_draft");
         }
         initialData = activity;
+        initialPhotos = await photosForActivity(activity.id);
       }
     }
   } catch (error: any) {
@@ -86,7 +89,12 @@ export default async function NewActivityPage({
         </div>
       )}
 
-      <ActivityForm taxonomy={taxonomy} initialData={initialData} samithiId={session.samithi_id!} />
+      <ActivityForm
+        taxonomy={taxonomy}
+        initialData={initialData}
+        samithiId={session.samithi_id!}
+        initialPhotos={initialPhotos.map((p) => ({ publicId: p.publicId, thumb: p.thumb }))}
+      />
     </div>
   );
 }

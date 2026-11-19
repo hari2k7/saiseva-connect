@@ -176,3 +176,20 @@ CREATE TABLE saved_reports (
 --   commented_by INTEGER, comment TEXT, created_at TIMESTAMPTZ
 -- );
 -- ============================================================
+
+-- ---------- Activity photos (images stored in Cloudinary, private) ----------
+
+CREATE TABLE activity_photos (
+  id                SERIAL PRIMARY KEY,
+  activity_id       INTEGER NOT NULL REFERENCES activities(id) ON DELETE CASCADE,
+  public_id         TEXT NOT NULL UNIQUE,      -- Cloudinary ID, e.g. saiseva/s20/<ref>/abc123
+  width             INTEGER,
+  height            INTEGER,
+  bytes             INTEGER,
+  sort_order        INTEGER NOT NULL DEFAULT 0,
+  uploaded_by       INTEGER REFERENCES users(id),
+  uploaded_by_name  TEXT,
+  created_at        TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_activity_photos_activity ON activity_photos(activity_id);

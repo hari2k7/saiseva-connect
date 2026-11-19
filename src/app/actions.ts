@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { login, logout, requireSession } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { parseActivityInput } from "@/lib/activity-input";
+import { deleteFromStorage, isRef, parsePhotoIds, photoFolder, syncActivityPhotos } from "@/lib/photos";
 import { revalidatePath } from "next/cache";
 
 export async function loginAction(formData: FormData) {
@@ -120,6 +121,23 @@ export async function saveActivityAction(status: "draft" | "submitted", formData
       activityIdToLog = insertRes[0].id;
     }
 
+    // Photos: only when the form sent a photo list (an older cached form without the photo
+    // picker must not wipe a draft's photos). New photos may only come from this entry's folder.
+    if (formData.has("photo_ids")) {
+      const rawRef = formData.get("client_ref");
+      const uploadFolder = id
+        ? photoFolder(session.samithi_id, `act-${id}`)
+        : isRef(rawRef)
+          ? photoFolder(session.samithi_id, rawRef)
+          : "";
+      await syncActivityPhotos({
+        activityId: activityIdToLog as number,
+        uploadFolder,
+        wanted: parsePhotoIds(formData.get("photo_ids")),
+        userId: session.id,
+      });
+    }
+
     await query(
       `INSERT INTO audit_log (entity_type, entity_id, action, changed_by, changed_by_name)
        VALUES ('activity', $1, $2, $3, (SELECT name FROM users WHERE id = $3))`,
@@ -170,8 +188,13 @@ export async function deleteActivityAction(id: number) {
       [id, session.id]
     );
 
-    // Delete the row
-    await query(`DELETE FROM activities WHERE id = $1`, [id]);
+    // Delete the row (its activity_photos rows go with it), then the photo files.
+    const photoRows: { public_id: string }[] = await query(
+      `SELECT public_id FROM activity_photos WHERE activity_id = $1`,
+      [id]
+    );
+    await query(`DELETE FROM activities WHERE id = $1 AND samithi_id = $2 AND status = 'draft'`, [id, session.samithi_id]);
+    await deleteFromStorage(photoRows.map((r) => r.public_id));
   } catch (error: any) {
     if (error?.digest?.startsWith('NEXT_REDIRECT')) {
       throw error;

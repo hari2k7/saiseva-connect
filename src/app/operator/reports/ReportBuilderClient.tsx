@@ -4,8 +4,6 @@ import { useState } from "react";
 import { MultiSelectCheckbox } from "../activities/FilterForm";
 import { generateReportAction, exportReportAction, ReportFilters } from "./actions";
 import ReportView from "./ReportView";
-import * as XLSX from "xlsx";
-import { FIELD_LABELS } from "@/lib/labels";
 
 type ReportBuilderClientProps = {
   wings: any[];
@@ -106,56 +104,38 @@ export default function ReportBuilderClient({
     setEndDate(new Date(end.getTime() - tzoffset).toISOString().split('T')[0]);
   };
 
-  const formatExportData = (data: any[]) => {
-    return data.map((row: any) => {
-      const baseRow: any = {
-        "ID": row.id,
-        "Samithi": row.samithi_name,
-        "Wing": row.wing_name,
-        "Category": row.category_name,
-        "Activity Type": row.activity_type_name,
-        "Date": row.activity_date,
-        "Time": row.activity_time,
-        "Location": row.location_name,
-        [FIELD_LABELS.male_participants]: row.male_participants,
-        [FIELD_LABELS.female_participants]: row.female_participants,
-        [FIELD_LABELS.children_participants]: row.children_participants,
-        [FIELD_LABELS.total_beneficiaries]: row.total_beneficiaries,
-        [FIELD_LABELS.male_sevadals]: row.male_sevadals,
-        [FIELD_LABELS.female_sevadals]: row.female_sevadals,
-        [FIELD_LABELS.total_sevadals]: row.total_sevadals,
-        "Remarks": row.remarks,
-      };
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportNote, setExportNote] = useState<string | null>(null);
 
-      // Add all possible custom fields as columns, matching the dynamic field_definitions
-      fieldDefinitions.forEach((fd) => {
-        baseRow[fd.label] = row.custom_fields && row.custom_fields[fd.field_key] !== undefined 
-          ? row.custom_fields[fd.field_key] 
-          : "";
-      });
-
-      return baseRow;
-    });
-  };
-
+  // Excel with photo thumbnails (built in the browser; see excel-export.ts).
   const handleExportExcel = async () => {
     setErrorMsg(null);
+    setIsExporting(true);
+    setExportNote("Collecting activities…");
     try {
-      const data = await exportReportAction(getFilters());
+      const data = await exportReportAction(getFilters(), undefined, { photos: true });
       if (!data || data.length === 0) {
         setErrorMsg("No data to export");
+        setExportNote(null);
         return;
       }
-
-      const formattedData = formatExportData(data);
-      console.log("=== EXPORT DATA FIRST ROW ===", JSON.stringify(formattedData[0], null, 2));
-      const worksheet = XLSX.utils.json_to_sheet(formattedData);
-      const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, worksheet, "Activities");
-      XLSX.writeFile(workbook, `report_${new Date().toISOString().split('T')[0]}.xlsx`);
+      const { buildActivitiesExcel } = await import("./excel-export");
+      const result = await buildActivitiesExcel(data, fieldDefinitions, setExportNote);
+      const url = URL.createObjectURL(result.blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `report_${new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" })}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      setExportNote(null);
     } catch (err) {
       console.error(err);
       setErrorMsg("Export failed");
+      setExportNote(null);
+    } finally {
+      setIsExporting(false);
     }
   };
 
@@ -296,10 +276,13 @@ export default function ReportBuilderClient({
       </div>
 
       {/* Export Toolbar (Hidden in print) */}
+      {reportData && exportNote && (
+        <div className="mb-2 text-sm text-gray-600 text-right print:hidden" role="status">{exportNote}</div>
+      )}
       {reportData && (
         <div className="flex justify-end space-x-3 mb-4 print:hidden">
-          <button onClick={handleExportExcel} className="px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-green-700 bg-green-50 hover:bg-green-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500">
-            Export Excel
+          <button onClick={handleExportExcel} disabled={isExporting} className="px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-green-700 bg-green-50 hover:bg-green-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:opacity-50">
+            {isExporting ? "Exporting…" : "Export Excel"}
           </button>
           <button 
             onClick={handleDownloadOfficialPDF} 

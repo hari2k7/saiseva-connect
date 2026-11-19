@@ -2,6 +2,7 @@
 
 import { requireSession } from "@/lib/auth";
 import { query } from "@/lib/db";
+import { photosForExport } from "@/lib/photos";
 
 export type ReportFilters = {
   startDate: string;
@@ -156,7 +157,7 @@ export async function generateReportAction(filters: ReportFilters, page = 1, lim
     const detailQuery = `
       SELECT 
         a.id,
-        a.activity_date,
+        to_char(a.activity_date, 'YYYY-MM-DD') AS activity_date,
         a.activity_time,
         a.location_name,
         a.location_map_link,
@@ -217,7 +218,8 @@ export async function generateReportAction(filters: ReportFilters, page = 1, lim
 }
 
 // maxRows: optional cap (the Official PDF uses one; Excel export gets every row).
-export async function exportReportAction(filters: ReportFilters, maxRows?: number) {
+// opts.photos: also return each activity's photo links (Excel export embeds them).
+export async function exportReportAction(filters: ReportFilters, maxRows?: number, opts?: { photos?: boolean }) {
   try {
     const session = await requireSession();
     if (session.role === "convenor" && session.samithi_id) {
@@ -274,7 +276,7 @@ export async function exportReportAction(filters: ReportFilters, maxRows?: numbe
     const detailQuery = `
       SELECT 
         a.id,
-        a.activity_date,
+        to_char(a.activity_date, 'YYYY-MM-DD') AS activity_date,
         a.activity_time,
         a.location_name,
         a.location_map_link,
@@ -292,7 +294,8 @@ export async function exportReportAction(filters: ReportFilters, maxRows?: numbe
         a.female_sevadals,
         COALESCE(a.male_sevadals, 0) + COALESCE(a.female_sevadals, 0) AS total_sevadals,
         a.remarks,
-        a.custom_fields
+        a.custom_fields,
+        (SELECT COUNT(*)::int FROM activity_photos p WHERE p.activity_id = a.id) AS photo_count
       FROM activities a
       JOIN samithis s ON a.samithi_id = s.id
       JOIN wings w ON a.wing_id = w.id
@@ -307,6 +310,12 @@ export async function exportReportAction(filters: ReportFilters, maxRows?: numbe
       limit ? `${detailQuery} LIMIT $${paramCounter}` : detailQuery,
       limit ? [...params, limit] : params
     );
+    if (opts?.photos) {
+      // Only for activities that have photos; links are signed (see src/lib/photos.ts).
+      const withPhotos = data.filter((r: any) => r.photo_count > 0).map((r: any) => r.id);
+      const photos = await photosForExport(withPhotos);
+      return data.map((r: any) => ({ ...r, photos: photos.get(r.id) ?? [] }));
+    }
     return data;
   } catch (error: any) {
     if (error?.digest?.startsWith('NEXT_REDIRECT')) {

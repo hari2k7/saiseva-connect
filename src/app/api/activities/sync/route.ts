@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { parseActivityInput } from "@/lib/activity-input";
+import { parsePhotoIds, photoFolder, syncActivityPhotos } from "@/lib/photos";
 
 // Receives activities that were saved offline on a phone (see src/components/OfflineSync.tsx).
 // Status codes matter to the phone:
@@ -96,6 +97,16 @@ export async function POST(req: NextRequest) {
     }
 
     const activityIdToLog = insertRes[0].id;
+
+    // Photos uploaded before the connection dropped (weak-signal fallback) come along with the entry.
+    if (clientRef && typeof payload.photo_ids === "string") {
+      await syncActivityPhotos({
+        activityId: activityIdToLog,
+        uploadFolder: photoFolder(session.samithi_id, clientRef),
+        wanted: parsePhotoIds(payload.photo_ids),
+        userId: session.id,
+      });
+    }
 
     await query(
       `INSERT INTO audit_log (entity_type, entity_id, action, changed_by, changed_by_name)

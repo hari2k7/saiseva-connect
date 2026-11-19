@@ -100,14 +100,18 @@ export default async function ActivitiesPage({
                 {activities.map((activity) => (
                   <tr key={activity.id} className="hover:bg-gray-50">
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {activity.activity_date ? formatDate(activity.activity_date) : "N/A"}
+                      <Link href={`/activities/${activity.id}`} className="block hover:underline">
+                        {activity.activity_date ? formatDate(activity.activity_date) : "N/A"}
+                      </Link>
                     </td>
                     <td className="px-6 py-4 text-sm text-gray-900">
-                      <div className="font-medium text-maroon">{activity.activity_type_name}</div>
-                      <div className="text-gray-500 text-xs">{activity.wing_name} &gt; {activity.category_name}</div>
-                      {activity.location_name && (
-                        <div className="text-gray-400 text-xs mt-1">@ {activity.location_name}</div>
-                      )}
+                      <Link href={`/activities/${activity.id}`} className="block group">
+                        <div className="font-medium text-maroon group-hover:underline">{activity.activity_type_name}</div>
+                        <div className="text-gray-500 text-xs">{activity.wing_name} &gt; {activity.category_name}</div>
+                        {activity.location_name && (
+                          <div className="text-gray-400 text-xs mt-1">@ {activity.location_name}</div>
+                        )}
+                      </Link>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm">
                       <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
@@ -120,6 +124,9 @@ export default async function ActivitiesPage({
                       {activity.submitted_by_name}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-3">
+                      <Link href={`/activities/${activity.id}`} className="text-blue-600 hover:text-blue-900">
+                        View
+                      </Link>
                       {activity.status === "draft" ? (
                         <>
                           <Link href={`/activities/new?edit=${activity.id}`} className="text-orange-600 hover:text-orange-900">
