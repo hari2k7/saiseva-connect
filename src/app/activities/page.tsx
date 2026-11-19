@@ -21,7 +21,7 @@ export default async function ActivitiesPage({
        w.name AS wing_name,
        c.name AS category_name,
        t.name AS activity_type_name,
-       u.name AS submitted_by_name
+       COALESCE(a.submitted_by_name, u.name) AS submitted_by_name
      FROM activities a
      JOIN wings w ON a.wing_id = w.id
      JOIN categories c ON a.category_id = c.id
@@ -59,7 +59,7 @@ export default async function ActivitiesPage({
       )}
       {searchParams.error === "unauthorized" && (
         <div className="mb-4 p-4 text-sm text-red-800 rounded-lg bg-red-50" role="alert">
-          You are not authorized to edit or repeat this activity.
+          You are not authorized to edit this activity.
         </div>
       )}
       {searchParams.error === "not_a_draft" && (
@@ -118,9 +118,6 @@ export default async function ActivitiesPage({
                         </>
                       ) : null}
                       {/* Only Drafts can be deleted. Submitted activities need a retraction/correction workflow later. */}
-                      <Link href={`/activities/new?repeat=${activity.id}`} className="text-blue-600 hover:text-blue-900 ml-3">
-                        Repeat
-                      </Link>
                     </td>
                   </tr>
                 ))}

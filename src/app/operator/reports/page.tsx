@@ -16,15 +16,6 @@ export default async function ReportsPage() {
   const activityTypes = await query(`SELECT id, category_id, name FROM activity_types WHERE is_active = true ORDER BY sort_order ASC`);
   const samithis = await query(`SELECT id, name FROM samithis WHERE is_active = true ORDER BY name ASC`);
   const fieldDefinitions = await query(`SELECT * FROM field_definitions ORDER BY sort_order`);
-  
-  // Fetch saved reports for this operator
-  const savedReports = await query(
-    `SELECT id, name, filter_config, created_at 
-     FROM saved_reports 
-     WHERE created_by = $1 
-     ORDER BY created_at DESC`,
-    [session.id]
-  );
 
   return (
     <div className="max-w-7xl mx-auto p-4 py-8">
@@ -34,7 +25,6 @@ export default async function ReportsPage() {
         categories={categories}
         activityTypes={activityTypes}
         samithis={samithis}
-        savedReports={savedReports}
         fieldDefinitions={fieldDefinitions}
       />
     </div>

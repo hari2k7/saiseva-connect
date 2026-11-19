@@ -48,8 +48,9 @@ export async function POST(req: NextRequest) {
          samithi_id, wing_id, category_id, activity_type_id, submitted_by, status,
          activity_date, activity_time, location_name, location_map_link,
          male_participants, female_participants, children_participants,
-         male_sevadals, female_sevadals, remarks, submitted_at
-       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING id`,
+         male_sevadals, female_sevadals, remarks, submitted_at, submitted_by_name
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,
+                 (SELECT name FROM users WHERE id = $5)) RETURNING id`,
       [
         session.samithi_id, // Derived strictly from server session
         wingId,
@@ -74,8 +75,8 @@ export async function POST(req: NextRequest) {
     const activityIdToLog = insertRes[0].id;
 
     await query(
-      `INSERT INTO audit_log (entity_type, entity_id, action, changed_by)
-       VALUES ('activity', $1, $2, $3)`,
+      `INSERT INTO audit_log (entity_type, entity_id, action, changed_by, changed_by_name)
+       VALUES ('activity', $1, $2, $3, (SELECT name FROM users WHERE id = $3))`,
       [activityIdToLog, status === "submitted" ? "submitted" : "saved_draft", session.id]
     );
 

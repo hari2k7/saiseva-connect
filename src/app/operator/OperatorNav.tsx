@@ -13,7 +13,12 @@ export default function OperatorNav() {
     { href: "/operator/activities", label: "Activities" },
     { href: "/operator/reports", label: "Reports" },
     { href: "/operator/calendar", label: "Calendar" },
+    { href: "/operator/settings", label: "Settings" },
   ];
+
+  // Settings has sub-pages, so highlight it for anything under /operator/settings
+  const isActive = (href: string) =>
+    href === "/operator/settings" ? pathname.startsWith(href) : pathname === href;
 
   return (
     <>
@@ -24,7 +29,7 @@ export default function OperatorNav() {
             key={link.href}
             href={link.href}
             className={`${
-              pathname === link.href
+              isActive(link.href)
                 ? "border-maroon text-gray-900"
                 : "border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700"
             } inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium`}
@@ -77,7 +82,7 @@ export default function OperatorNav() {
               href={link.href}
               onClick={() => setIsOpen(false)}
               className={`${
-                pathname === link.href
+                isActive(link.href)
                   ? "bg-red-50 border-maroon text-maroon"
                   : "border-transparent text-gray-500 hover:bg-gray-50 hover:border-gray-300 hover:text-gray-700"
               } block pl-3 pr-4 py-2 border-l-4 text-base font-medium`}

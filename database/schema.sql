@@ -37,6 +37,7 @@ CREATE TABLE users (
   password      TEXT NOT NULL,          -- PLAINTEXT FOR NOW — replace with hashed password + real auth before launch
   role          user_role NOT NULL,
   samithi_id    INTEGER REFERENCES samithis(id), -- set for convenors, NULL for operator/admin
+  phone         TEXT,                   -- convenor contact, edited by the operator
   is_active     BOOLEAN NOT NULL DEFAULT TRUE,
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -98,7 +99,8 @@ CREATE TABLE activities (
   category_id           INTEGER NOT NULL REFERENCES categories(id),
   activity_type_id      INTEGER NOT NULL REFERENCES activity_types(id),
   submitted_by          INTEGER NOT NULL REFERENCES users(id),
-  status                activity_status NOT NULL DEFAULT 'draft',
+  submitted_by_name     TEXT,           -- convenor's name frozen at save time
+  status               activity_status NOT NULL DEFAULT 'draft',
 
   activity_date         DATE,
   activity_time         TIME,
@@ -132,7 +134,8 @@ CREATE TABLE audit_log (
   entity_id     INTEGER NOT NULL,
   action        TEXT NOT NULL,      -- 'created', 'updated', 'submitted', 'deleted'
   changed_by    INTEGER REFERENCES users(id),
-  field_name    TEXT,
+  changed_by_name TEXT,             -- name frozen at the time of the change
+  field_name   TEXT,
   old_value     TEXT,
   new_value     TEXT,
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now()

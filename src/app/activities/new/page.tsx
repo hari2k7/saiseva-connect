@@ -7,7 +7,7 @@ import ActivityForm from "./ActivityForm";
 export default async function NewActivityPage({
   searchParams,
 }: {
-  searchParams: { edit?: string; repeat?: string; error?: string };
+  searchParams: { edit?: string; error?: string };
 }) {
   const session = requireSession();
 
@@ -44,29 +44,6 @@ export default async function NewActivityPage({
           redirect("/activities?error=not_a_draft");
         }
         initialData = activity;
-      }
-    } else if (searchParams.repeat) {
-      const repeatId = Number(searchParams.repeat);
-      if (isNaN(repeatId)) {
-        redirect("/activities?error=invalid_id");
-      }
-      const res = await query(`SELECT * FROM activities WHERE id = $1`, [repeatId]);
-      if (res.length === 0) {
-        redirect("/activities?error=not_found");
-      }
-      if (res.length > 0) {
-        const activity = res[0];
-        if (activity.samithi_id !== session.samithi_id) {
-          redirect("/activities?error=unauthorized");
-        }
-        // Only keep taxonomy and location for repeating
-        initialData = {
-          wing_id: activity.wing_id,
-          category_id: activity.category_id,
-          activity_type_id: activity.activity_type_id,
-          location_name: activity.location_name,
-          location_map_link: activity.location_map_link,
-        };
       }
     }
   } catch (error: any) {

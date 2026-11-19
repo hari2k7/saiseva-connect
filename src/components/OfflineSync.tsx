@@ -6,6 +6,7 @@ import { getQueuedActivities, removeQueuedActivity } from "@/lib/offline";
 export default function OfflineSync() {
   const [isOnline, setIsOnline] = useState(true);
   const [syncFailedCount, setSyncFailedCount] = useState(0);
+  const [rejected, setRejected] = useState<string[]>([]);
 
   useEffect(() => {
     setIsOnline(navigator.onLine);
@@ -39,6 +40,7 @@ export default function OfflineSync() {
       if (queuedItems.length === 0) return;
 
       let failures = 0;
+      const newlyRejected: string[] = [];
 
       for (const item of queuedItems) {
         try {
@@ -49,9 +51,16 @@ export default function OfflineSync() {
           });
 
           if (res.ok) {
-            // Only remove on successful response
+            await removeQueuedActivity(item.id);
+          } else if (res.status === 400) {
+            // Invalid data (e.g. future date): retrying can never succeed, so drop it
+            // and tell the user which entry to re-enter.
+            const body = await res.json().catch(() => ({}));
+            const where = item.location_name ? `, ${item.location_name}` : "";
+            newlyRejected.push(`${item.activity_date || "no date"}${where}: ${body.error || "invalid data"}`);
             await removeQueuedActivity(item.id);
           } else {
+            // Auth, server or network trouble: keep it queued and retry later.
             failures++;
           }
         } catch (error) {
@@ -61,15 +70,35 @@ export default function OfflineSync() {
       }
 
       setSyncFailedCount(failures);
-      
-      // Optionally trigger a refresh if sync was entirely successful and we had items
-      if (failures === 0 && queuedItems.length > 0) {
+      if (newlyRejected.length > 0) {
+        setRejected((prev) => [...prev, ...newlyRejected]);
+      }
+
+      // Refresh if everything synced; skip it when there are rejections so the message stays visible
+      if (failures === 0 && newlyRejected.length === 0) {
         window.location.reload();
       }
     } catch (e) {
       console.error("Error during sync operation", e);
     }
   };
+
+  if (rejected.length > 0) {
+    return (
+      <div className="bg-red-600 text-white py-2 px-4 text-sm font-medium sticky top-0 z-50" role="alert">
+        <p>
+          {rejected.length === 1 ? "1 offline activity was" : `${rejected.length} offline activities were`} rejected
+          and not saved. Please enter {rejected.length === 1 ? "it" : "them"} again:
+        </p>
+        <ul className="list-disc list-inside">
+          {rejected.map((r, i) => <li key={i}>{r}</li>)}
+        </ul>
+        <button type="button" className="underline mt-1" onClick={() => setRejected([])}>
+          Dismiss
+        </button>
+      </div>
+    );
+  }
 
   if (!isOnline) {
     return (

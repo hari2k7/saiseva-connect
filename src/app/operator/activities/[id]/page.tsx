@@ -32,7 +32,7 @@ export default async function ActivityDetailPage({
          w.name AS wing_name,
          c.name AS category_name,
          t.name AS activity_type_name,
-         u.name AS submitted_by_name
+         COALESCE(a.submitted_by_name, u.name) AS submitted_by_name
        FROM activities a
        JOIN samithis s ON a.samithi_id = s.id
        JOIN wings w ON a.wing_id = w.id
@@ -44,7 +44,7 @@ export default async function ActivityDetailPage({
     );
 
     auditLogs = await query(
-      `SELECT al.id, al.action, al.created_at, al.changed_by, u.name AS user_name
+      `SELECT al.id, al.action, al.created_at, al.changed_by, COALESCE(al.changed_by_name, u.name) AS user_name
        FROM audit_log al
        LEFT JOIN users u ON al.changed_by = u.id
        WHERE al.entity_type = 'activity' AND al.entity_id = $1

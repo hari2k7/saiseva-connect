@@ -100,7 +100,8 @@ export async function saveActivityAction(status: "draft" | "submitted", formData
            wing_id = $1, category_id = $2, activity_type_id = $3, status = $4,
            activity_date = $5, activity_time = $6, location_name = $7, location_map_link = $8,
            male_participants = $9, female_participants = $10, children_participants = $11,
-           male_sevadals = $12, female_sevadals = $13, remarks = $14, submitted_at = $15, custom_fields = $16
+           male_sevadals = $12, female_sevadals = $13, remarks = $14, submitted_at = $15, custom_fields = $16,
+           submitted_by_name = (SELECT name FROM users WHERE id = $18)
          WHERE id = $17`,
         [
           wingId,
@@ -119,7 +120,8 @@ export async function saveActivityAction(status: "draft" | "submitted", formData
           formData.get("remarks") || null,
           status === "submitted" ? new Date() : null,
           JSON.stringify(customFields),
-          id
+          id,
+          session.id
         ]
       );
     } else {
@@ -129,8 +131,9 @@ export async function saveActivityAction(status: "draft" | "submitted", formData
            samithi_id, wing_id, category_id, activity_type_id, submitted_by, status,
            activity_date, activity_time, location_name, location_map_link,
            male_participants, female_participants, children_participants,
-           male_sevadals, female_sevadals, remarks, submitted_at, custom_fields
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) RETURNING id`,
+           male_sevadals, female_sevadals, remarks, submitted_at, custom_fields, submitted_by_name
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,
+                   (SELECT name FROM users WHERE id = $5)) RETURNING id`,
         [
           session.samithi_id,
           wingId,
@@ -156,8 +159,8 @@ export async function saveActivityAction(status: "draft" | "submitted", formData
     }
 
     await query(
-      `INSERT INTO audit_log (entity_type, entity_id, action, changed_by)
-       VALUES ('activity', $1, $2, $3)`,
+      `INSERT INTO audit_log (entity_type, entity_id, action, changed_by, changed_by_name)
+       VALUES ('activity', $1, $2, $3, (SELECT name FROM users WHERE id = $3))`,
       [activityIdToLog, status === "submitted" ? "submitted" : "saved_draft", session.id]
     );
 
@@ -200,8 +203,8 @@ export async function deleteActivityAction(id: number) {
 
     // Log the deletion in audit_log BEFORE removing the row
     await query(
-      `INSERT INTO audit_log (entity_type, entity_id, action, changed_by)
-       VALUES ('activity', $1, 'draft_deleted', $2)`,
+      `INSERT INTO audit_log (entity_type, entity_id, action, changed_by, changed_by_name)
+       VALUES ('activity', $1, 'draft_deleted', $2, (SELECT name FROM users WHERE id = $2))`,
       [id, session.id]
     );
 

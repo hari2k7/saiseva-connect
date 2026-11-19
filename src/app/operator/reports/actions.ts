@@ -2,7 +2,6 @@
 
 import { requireSession } from "@/lib/auth";
 import { query } from "@/lib/db";
-import { revalidatePath } from "next/cache";
 
 export type ReportFilters = {
   startDate: string;
@@ -165,7 +164,7 @@ export async function generateReportAction(filters: ReportFilters, page = 1, lim
         w.name AS wing_name,
         c.name AS category_name,
         t.name AS activity_type_name,
-        u.name AS submitted_by_name,
+        COALESCE(a.submitted_by_name, u.name) AS submitted_by_name,
         a.submitted_by,
         COALESCE(a.male_participants, 0) + COALESCE(a.female_participants, 0) + COALESCE(a.children_participants, 0) AS total_beneficiaries,
         COALESCE(a.male_sevadals, 0) + COALESCE(a.female_sevadals, 0) AS total_sevadals,
@@ -282,7 +281,7 @@ export async function exportReportAction(filters: ReportFilters) {
         w.name AS wing_name,
         c.name AS category_name,
         t.name AS activity_type_name,
-        u.name AS submitted_by_name,
+        COALESCE(a.submitted_by_name, u.name) AS submitted_by_name,
         a.submitted_by,
         a.male_participants,
         a.female_participants,
@@ -309,30 +308,5 @@ export async function exportReportAction(filters: ReportFilters) {
       throw error;
     }
     throw error;
-  }
-}
-
-export async function saveReportConfigAction(name: string, filters: ReportFilters) {
-  try {
-    const session = requireSession();
-    if (session.role === "convenor" && session.samithi_id) {
-      // Forcefully override samithiIds to the Convenor's own Samithi before saving the config.
-      // TODO: If a Convenor is ever assigned multiple Samithis, this single-value override logic needs revisiting to support an array of authorized IDs.
-      filters.samithiIds = [session.samithi_id];
-    }
-
-    await query(
-      `INSERT INTO saved_reports (created_by, name, filter_config) VALUES ($1, $2, $3)`,
-      [session.id, name, JSON.stringify(filters)]
-    );
-
-    revalidatePath("/operator/reports");
-    return { success: true };
-  } catch (error: any) {
-    if (error?.digest?.startsWith('NEXT_REDIRECT')) {
-      throw error;
-    }
-    console.error("saveReportConfigAction error:", error);
-    return { success: false, error: "A server error occurred while saving the report configuration." };
   }
 }

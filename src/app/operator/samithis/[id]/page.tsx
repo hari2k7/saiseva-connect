@@ -68,7 +68,7 @@ export default async function SamithiDrillDownPage({
          w.name AS wing_name,
          c.name AS category_name,
          t.name AS activity_type_name,
-         u.name AS submitted_by_name
+         COALESCE(a.submitted_by_name, u.name) AS submitted_by_name
        FROM activities a
        JOIN wings w ON a.wing_id = w.id
        JOIN categories c ON a.category_id = c.id

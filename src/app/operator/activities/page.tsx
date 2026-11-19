@@ -98,7 +98,7 @@ export default async function OperatorActivitiesPage({
        w.name AS wing_name,
        c.name AS category_name,
        t.name AS activity_type_name,
-       u.name AS submitted_by_name
+       COALESCE(a.submitted_by_name, u.name) AS submitted_by_name
      FROM activities a
      JOIN samithis s ON a.samithi_id = s.id
      JOIN wings w ON a.wing_id = w.id

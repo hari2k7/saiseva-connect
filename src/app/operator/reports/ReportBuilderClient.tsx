@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { MultiSelectCheckbox } from "../activities/FilterForm";
-import { generateReportAction, exportReportAction, saveReportConfigAction, ReportFilters } from "./actions";
+import { generateReportAction, exportReportAction, ReportFilters } from "./actions";
 import ReportView from "./ReportView";
 import * as XLSX from "xlsx";
 import { FIELD_LABELS } from "@/lib/labels";
@@ -12,7 +12,6 @@ type ReportBuilderClientProps = {
   categories: any[];
   activityTypes: any[];
   samithis: any[];
-  savedReports: any[];
   fieldDefinitions: any[];
   isConvenorMode?: boolean;
 };
@@ -22,7 +21,6 @@ export default function ReportBuilderClient({
   categories,
   activityTypes,
   samithis,
-  savedReports,
   fieldDefinitions,
   isConvenorMode = false,
 }: ReportBuilderClientProps) {
@@ -34,8 +32,6 @@ export default function ReportBuilderClient({
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [selectedActivityTypes, setSelectedActivityTypes] = useState<string[]>([]);
 
-  const [reportName, setReportName] = useState("");
-  const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [reportData, setReportData] = useState<any>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -70,44 +66,6 @@ export default function ReportBuilderClient({
       setErrorMsg("Failed to generate report");
     } finally {
       setIsLoading(false);
-    }
-  };
-
-  const handleSaveConfig = async () => {
-    if (!reportName.trim()) {
-      setErrorMsg("Please enter a report name");
-      return;
-    }
-    setIsSaving(true);
-    setErrorMsg(null);
-    try {
-      const result = await saveReportConfigAction(reportName, getFilters());
-      if (result && !result.success) {
-        setErrorMsg(result.error || "Failed to save report configuration");
-        return;
-      }
-      setReportName("");
-    } catch (err) {
-      console.error(err);
-      setErrorMsg("Failed to save report configuration");
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const handleLoadConfig = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const reportId = e.target.value;
-    if (!reportId) return;
-    
-    const report = savedReports.find(r => r.id.toString() === reportId);
-    if (report) {
-      const config = report.filter_config;
-      setStartDate(config.startDate || "");
-      setEndDate(config.endDate || "");
-      setSelectedSamithis((config.samithiIds || []).map(String));
-      setSelectedWings((config.wingIds || []).map(String));
-      setSelectedCategories((config.categoryIds || []).map(String));
-      setSelectedActivityTypes((config.activityTypeIds || []).map(String));
     }
   };
 
@@ -304,44 +262,6 @@ export default function ReportBuilderClient({
       {/* Report Builder Form (Hidden in print) */}
       <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200 mb-6 space-y-6 print:hidden">
         
-        {/* Saved Reports Row */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-4 border-b">
-          <div className="w-full md:w-1/3">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Load Saved Report</label>
-            <select
-              onChange={handleLoadConfig}
-              className="w-full border-gray-300 rounded-md shadow-sm text-sm p-2 border bg-white"
-              defaultValue=""
-            >
-              <option value="" disabled>Select a saved report...</option>
-              {savedReports.map(r => (
-                <option key={r.id} value={r.id}>{r.name} ({new Date(r.created_at).toLocaleDateString()})</option>
-              ))}
-            </select>
-          </div>
-          
-          <div className="w-full md:w-auto flex flex-col md:flex-row items-end gap-2">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Save Current Config</label>
-              <input
-                type="text"
-                placeholder="Report Name..."
-                value={reportName}
-                onChange={(e) => setReportName(e.target.value)}
-                className="w-full border-gray-300 rounded-md shadow-sm text-sm p-2 border"
-              />
-            </div>
-            <button
-              type="button"
-              onClick={handleSaveConfig}
-              disabled={isSaving}
-              className="px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-maroon disabled:opacity-50"
-            >
-              {isSaving ? "Saving..." : "Save"}
-            </button>
-          </div>
-        </div>
-
         {/* Date Scope & Shortcuts */}
         <div>
           <div className="flex justify-between items-end mb-2">
