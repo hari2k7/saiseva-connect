@@ -1,4 +1,5 @@
 import { requireSession } from "@/lib/auth";
+import { formatDate, formatDateTime } from "@/lib/format";
 import { query } from "@/lib/db";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -15,8 +16,8 @@ export default async function ActivityDetailPage({
     redirect("/dashboard");
   }
 
-  const activityId = parseInt(params.id, 10);
-  if (isNaN(activityId)) {
+  const activityId = Number(params.id);
+  if (!Number.isInteger(activityId) || activityId <= 0 || activityId > 2147483647) {
     redirect("/operator/activities?error=not_found");
   }
 
@@ -131,7 +132,7 @@ export default async function ActivityDetailPage({
               <div>
                 <dt className="text-sm font-medium text-gray-500">Date & Time</dt>
                 <dd className="mt-1 text-sm text-gray-900">
-                  {activity.activity_date ? new Date(activity.activity_date).toLocaleDateString() : "N/A"}
+                  {activity.activity_date ? formatDate(activity.activity_date) : "N/A"}
                   {activity.activity_time ? ` at ${activity.activity_time}` : ""}
                 </dd>
               </div>
@@ -224,11 +225,11 @@ export default async function ActivityDetailPage({
               </div>
               <div>
                 <span className="block font-medium text-gray-500">Created At</span>
-                {new Date(activity.created_at).toLocaleString()}
+                {formatDateTime(activity.created_at)}
               </div>
               <div>
                 <span className="block font-medium text-gray-500">Last Updated</span>
-                {new Date(activity.updated_at).toLocaleString()}
+                {formatDateTime(activity.updated_at)}
               </div>
             </div>
           </section>
@@ -260,7 +261,7 @@ export default async function ActivityDetailPage({
                           {log.user_name || `User ${log.changed_by}`}
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap text-gray-500">
-                          {new Date(log.created_at).toLocaleString()}
+                          {formatDateTime(log.created_at)}
                         </td>
                       </tr>
                     ))

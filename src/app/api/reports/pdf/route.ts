@@ -5,6 +5,9 @@ import OfficialReportDocument from '@/app/operator/reports/OfficialReportDocumen
 import { generateReportAction, exportReportAction, ReportFilters } from '@/app/operator/reports/actions';
 import { getSession } from '@/lib/auth';
 import { query } from '@/lib/db';
+import { isYMD } from '@/lib/validate';
+
+const PDF_MAX_DETAILS = 1000;
 
 export const runtime = 'nodejs';
 export const maxDuration = 60; // Max allowed for Vercel Hobby, helps with large PDF generation
@@ -32,8 +35,33 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
     
-    const body = await request.json();
-    const { filters, filterNames } = body as { filters: ReportFilters, filterNames: any };
+    let body: any;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
+    }
+
+    // Accept only well-formed filters; anything else is treated as "no filter".
+    const ids = (v: unknown) =>
+      (Array.isArray(v) ? v : []).map(Number).filter((n) => Number.isInteger(n) && n > 0).slice(0, 500);
+    const strs = (v: unknown) => (Array.isArray(v) ? v : []).map(String).slice(0, 500);
+    const f = body?.filters ?? {};
+    const filters: ReportFilters = {
+      startDate: isYMD(f.startDate) ? f.startDate : "",
+      endDate: isYMD(f.endDate) ? f.endDate : "",
+      samithiIds: ids(f.samithiIds),
+      wingIds: ids(f.wingIds),
+      categoryIds: ids(f.categoryIds),
+      activityTypeIds: ids(f.activityTypeIds),
+    };
+    const n = body?.filterNames ?? {};
+    const filterNames = {
+      samithis: strs(n.samithis),
+      wings: strs(n.wings),
+      categories: strs(n.categories),
+      activityTypes: strs(n.activityTypes),
+    };
 
     if (session.role === "convenor" && session.samithi_id) {
       // Fetch the actual Samithi name to enforce it on the PDF header, ignoring tampered client input
@@ -46,12 +74,13 @@ export async function POST(request: Request) {
     // Get summary and breakdowns (we don't care about the details array here, so limit = 1)
     const reportData = await generateReportAction(filters, 1, 1);
     
-    // Get full unpaginated details
-    const fullDetails = await exportReportAction(filters);
-
     if (!reportData.success) {
       throw new Error("Failed to fetch report summary");
     }
+
+    // Details, newest first, capped so the PDF finishes well inside Vercel's 60s limit
+    // (1,000 activities render in about 8s). Totals above still count every activity.
+    const fullDetails = await exportReportAction(filters, PDF_MAX_DETAILS);
 
     const fieldDefinitions = await query(`SELECT * FROM field_definitions ORDER BY sort_order`);
 

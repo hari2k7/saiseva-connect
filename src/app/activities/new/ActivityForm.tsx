@@ -1,10 +1,10 @@
 "use client";
 
 import { saveActivityAction } from "@/app/actions";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useFormStatus } from "react-dom";
-import { queueActivitySubmission } from "@/lib/offline";
+import { newClientRef, queueActivitySubmission } from "@/lib/offline";
 import { FIELD_LABELS } from "@/lib/labels";
 
 type TaxonomyItem = { id: number; name: string };
@@ -81,27 +81,39 @@ export default function ActivityForm({ taxonomy, initialData, samithiId }: Activ
 
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
 
+  // One ID per new entry, kept across retries, so the server never saves the same entry twice
+  // (e.g. the first try reached the server but the reply was lost on a weak connection).
+  const clientRefRef = useRef<string | null>(null);
+
+  const saveOffline = async (formData: FormData, status: string, note: string) => {
+    const payload: Record<string, any> = Object.fromEntries(formData.entries());
+    payload.status = status;
+    // Remember which Samithi this was entered for, so a shared phone can't sync it under another one.
+    payload.queued_samithi_id = String(samithiId);
+    try {
+      await queueActivitySubmission(payload);
+      alert(note);
+      router.push("/dashboard");
+    } catch (err: any) {
+      setErrorMsg(err.message || "Failed to save offline.");
+    }
+  };
+
   const handleAction = async (formData: FormData) => {
     setErrorMsg(null);
     const status = formData.get("action_status") as "draft" | "submitted" || "submitted";
-    
+    const isEdit = !!initialData?.id;
+    if (!isEdit) {
+      if (!clientRefRef.current) clientRefRef.current = newClientRef();
+      formData.set("client_ref", clientRefRef.current);
+    }
+
     if (!navigator.onLine) {
-      if (initialData?.id) {
+      if (isEdit) {
         setErrorMsg("Editing requires an internet connection.");
         return;
       }
-      
-      const payload = Object.fromEntries(formData.entries());
-      payload.status = status;
-      // Remember which Samithi this was entered for, so a shared phone can't sync it under another one.
-      payload.queued_samithi_id = String(samithiId);
-      try {
-        await queueActivitySubmission(payload);
-        alert("Saved offline. Will sync when back online.");
-        router.push("/dashboard");
-      } catch (err: any) {
-        setErrorMsg(err.message || "Failed to save offline.");
-      }
+      await saveOffline(formData, status, "Saved offline. Will sync when back online.");
       return;
     }
 
@@ -112,7 +124,12 @@ export default function ActivityForm({ taxonomy, initialData, samithiId }: Activ
       }
     } catch (err: any) {
       console.error("Action error:", err);
-      // NEXT_REDIRECT is handled via re-throw in actions.ts, but if a generic error makes it here:
+      // The phone says it's online but the request never got through (weak signal).
+      // Keep the entry on the phone instead of losing it.
+      if (!isEdit && err instanceof TypeError) {
+        await saveOffline(formData, status, "Weak connection: saved on this phone. It will be sent automatically when the connection is better.");
+        return;
+      }
       setErrorMsg("An unexpected error occurred. Please try again.");
     }
   };

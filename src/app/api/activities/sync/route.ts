@@ -1,11 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { query } from "@/lib/db";
+import { parseActivityInput } from "@/lib/activity-input";
 
+// Receives activities that were saved offline on a phone (see src/components/OfflineSync.tsx).
+// Status codes matter to the phone:
+//   200 saved (or already saved earlier) -> remove from the phone's queue
+//   400 invalid data, can never succeed  -> remove and tell the user
+//   401 not logged in / 403 wrong account / 409 other Samithi -> keep and retry later
+//   500 server trouble                   -> keep and retry later
 export async function POST(req: NextRequest) {
   try {
     const session = await getSession();
-    
+
     if (!session) {
       return NextResponse.json({ error: "Login required" }, { status: 401 });
     }
@@ -13,7 +20,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Only a Samithi account can sync activities" }, { status: 403 });
     }
 
-    const payload = await req.json();
+    let payload: Record<string, unknown>;
+    try {
+      payload = await req.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid data" }, { status: 400 });
+    }
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+      return NextResponse.json({ error: "Invalid data" }, { status: 400 });
+    }
 
     // Entries queued while logged in as another Samithi (shared phone) must not be saved
     // under this Samithi. Keep them queued until that Samithi logs in again.
@@ -22,65 +37,63 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "This entry belongs to a different Samithi" }, { status: 409 });
     }
 
-    const wingId = Number(payload.wing_id);
-    const categoryId = Number(payload.category_id);
-    const activityTypeId = Number(payload.activity_type_id);
-
-    if (isNaN(wingId) || isNaN(categoryId) || isNaN(activityTypeId)) {
-      return NextResponse.json({ error: "Invalid taxonomy input" }, { status: 400 });
+    const parsed = await parseActivityInput((k) => payload[k], Object.keys(payload));
+    if (!parsed.ok) {
+      return NextResponse.json({ error: parsed.error }, { status: 400 });
     }
-
-    const maleParticipants = Number(payload.male_participants || 0);
-    const femaleParticipants = Number(payload.female_participants || 0);
-    const childrenParticipants = Number(payload.children_participants || 0);
-    const maleSevadals = Number(payload.male_sevadals || 0);
-    const femaleSevadals = Number(payload.female_sevadals || 0);
-
-    if (isNaN(maleParticipants) || isNaN(femaleParticipants) || isNaN(childrenParticipants) || isNaN(maleSevadals) || isNaN(femaleSevadals)) {
-      return NextResponse.json({ error: "Invalid numeric values for participants or sevadals" }, { status: 400 });
-    }
-
+    const a = parsed.value;
     const status = payload.status === "draft" ? "draft" : "submitted";
-    const activityDateStr = payload.activity_date || null;
-    
-    if (activityDateStr) {
-      const todayIST = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
-      if (activityDateStr > todayIST) {
-        return NextResponse.json({ error: "Future date not allowed" }, { status: 400 });
-      }
-    }
 
-    // Ignore payload.id and payload.samithi_id to prevent tampering during sync
-    // The requirement is that offline sync only supports new submissions, not edits.
-    
+    // Random ID made on the phone; a repeat of the same entry is recognised instead of saved twice.
+    const clientRef =
+      typeof payload.client_ref === "string" && /^[A-Za-z0-9-]{8,64}$/.test(payload.client_ref)
+        ? payload.client_ref
+        : null;
+
+    // Ignore payload.id and payload.samithi_id to prevent tampering during sync.
+    // Offline sync only supports new entries, not edits.
     const insertRes = await query(
       `INSERT INTO activities (
          samithi_id, wing_id, category_id, activity_type_id, submitted_by, status,
          activity_date, activity_time, location_name, location_map_link,
          male_participants, female_participants, children_participants,
-         male_sevadals, female_sevadals, remarks, submitted_at, submitted_by_name
-       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,
-                 (SELECT name FROM users WHERE id = $5)) RETURNING id`,
+         male_sevadals, female_sevadals, remarks, submitted_at, custom_fields,
+         submitted_by_name, client_ref
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,
+                 (SELECT name FROM users WHERE id = $5), $19)
+       ON CONFLICT (client_ref) WHERE client_ref IS NOT NULL DO NOTHING
+       RETURNING id`,
       [
         session.samithi_id, // Derived strictly from server session
-        wingId,
-        categoryId,
-        activityTypeId,
+        a.wingId,
+        a.categoryId,
+        a.activityTypeId,
         session.id,
         status,
-        activityDateStr,
-        payload.activity_time || null,
-        payload.location_name || null,
-        payload.location_map_link || null,
-        maleParticipants,
-        femaleParticipants,
-        childrenParticipants,
-        maleSevadals,
-        femaleSevadals,
-        payload.remarks || null,
+        a.activityDate,
+        a.activityTime,
+        a.locationName,
+        a.locationMapLink,
+        a.maleParticipants,
+        a.femaleParticipants,
+        a.childrenParticipants,
+        a.maleSevadals,
+        a.femaleSevadals,
+        a.remarks,
         status === "submitted" ? new Date() : null,
+        JSON.stringify(a.customFields),
+        clientRef,
       ]
     );
+
+    if (insertRes.length === 0) {
+      // Already saved by an earlier attempt: report success so the phone clears it.
+      const existing = await query(
+        `SELECT id FROM activities WHERE client_ref = $1 AND samithi_id = $2`,
+        [clientRef, session.samithi_id]
+      );
+      return NextResponse.json({ success: true, id: existing[0]?.id ?? null, duplicate: true });
+    }
 
     const activityIdToLog = insertRes[0].id;
 

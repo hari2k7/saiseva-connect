@@ -1,6 +1,10 @@
 import React from 'react';
 import { Document, Page, Text, View, StyleSheet, Font } from '@react-pdf/renderer';
 import { FIELD_LABELS } from "@/lib/labels";
+import { formatDate } from "@/lib/format";
+
+// Activities per <Page> element in the details section (about one printed page each).
+const DETAIL_CHUNK = 6;
 
 // Register a standard font if needed, but defaults work for simple text
 // Create styles
@@ -178,6 +182,98 @@ export default function OfficialReportDocument({ data, filters, filterNames }: O
   if (filterNames.categories?.length) filterStrings.push(`Categories: ${filterNames.categories.join(', ')}`);
   if (filterNames.activityTypes?.length) filterStrings.push(`Activity Types: ${filterNames.activityTypes.join(', ')}`);
 
+  // One activity block (kept together on one page).
+  const renderActivity = (activity: any, index: number) => {
+      const dateStr = activity.activity_date ? formatDate(activity.activity_date) : 'N/A';
+      return (
+        <View key={`act-${activity.id}-${index}`} style={{ lineHeight: 1.4, marginBottom: 15, paddingBottom: 15, borderBottomWidth: 1, borderBottomColor: '#dddddd' }} wrap={false}>
+          {/* Header Line */}
+          <View style={{ flexDirection: 'row', backgroundColor: '#f9f9f9', padding: 6, marginBottom: 6 }}>
+            <Text style={{ fontFamily: 'Helvetica-Bold', flex: 1 }}>
+              {dateStr} | {activity.samithi_name}
+            </Text>
+            <Text style={{ flex: 2, textAlign: 'right', color: '#555' }}>
+              {activity.wing_name} &gt; {activity.category_name} &gt; {activity.activity_type_name}
+            </Text>
+          </View>
+
+          {/* Meta details */}
+          <View style={{ flexDirection: 'row', marginBottom: 4, paddingHorizontal: 6 }}>
+            <Text style={{ flex: 1 }}>
+              <Text style={{ fontFamily: 'Helvetica-Bold' }}>Location:</Text> {activity.location_name || 'N/A'}
+            </Text>
+            {/* Time field doesn't exist in original schema, but we'll include it defensively */}
+            <Text style={{ flex: 1 }}>
+              <Text style={{ fontFamily: 'Helvetica-Bold' }}>Time:</Text> {activity.activity_time || 'N/A'}
+            </Text>
+          </View>
+
+          {/* Beneficiary breakdown */}
+          <View style={{ flexDirection: 'row', marginBottom: 4, paddingHorizontal: 6 }}>
+            <Text style={{ flex: 1 }}>
+              <Text style={{ fontFamily: 'Helvetica-Bold' }}>Beneficiaries:</Text> Male: {activity.male_participants || 0} | Female: {activity.female_participants || 0} | Children: {activity.children_participants || 0} | Total: {activity.total_beneficiaries}
+            </Text>
+          </View>
+
+          {/* Sevadal breakdown */}
+          <View style={{ flexDirection: 'row', marginBottom: 8, paddingHorizontal: 6 }}>
+            <Text style={{ flex: 1 }}>
+              <Text style={{ fontFamily: 'Helvetica-Bold' }}>Sevadals:</Text> Male: {activity.male_sevadals || 0} | Female: {activity.female_sevadals || 0} | Total: {activity.total_sevadals}
+            </Text>
+            <Text style={{ flex: 1, textAlign: 'right' }}>
+              <Text style={{ fontFamily: 'Helvetica-Bold' }}>Submitted by:</Text> {activity.submitted_by_name || `User ID ${activity.submitted_by || 'Unknown'}`}
+            </Text>
+          </View>
+
+          {/* Remarks */}
+          <View style={{ paddingHorizontal: 6, marginBottom: 4 }}>
+            <Text style={{ fontFamily: 'Helvetica-Bold', marginBottom: 2 }}>Remarks:</Text>
+            <Text style={{ color: '#444' }}>{activity.remarks || 'No remarks provided.'}</Text>
+          </View>
+
+          {/* Additional Details (Custom Fields) */}
+          {(() => {
+            if (!activity.custom_fields) return null;
+            let parsed = activity.custom_fields;
+            if (typeof parsed === 'string') {
+              try { parsed = JSON.parse(parsed); } catch (e) { return null; }
+            }
+            const keys = Object.keys(parsed);
+            if (keys.length === 0) return null;
+
+            return (
+              <View style={{ paddingHorizontal: 6 }}>
+                <Text style={{ fontFamily: 'Helvetica-Bold', marginBottom: 2 }}>Additional Details:</Text>
+                {keys.map((key: string) => {
+                  const fd = fieldDefinitions.find((f: any) => f.field_key === key);
+                  const label = fd ? fd.label : key;
+                  const value = parsed[key];
+                  return (
+                    <Text key={key} style={{ color: '#444', marginBottom: 1 }}>
+                      - <Text style={{ fontFamily: 'Helvetica-Bold' }}>{label}:</Text> {String(value)}
+                    </Text>
+                  );
+                })}
+              </View>
+            );
+          })()}
+        </View>
+      );
+  };
+
+  const pageFooter = (
+    <Text style={styles.pageNumber} render={({ pageNumber, totalPages }) => (
+      `Page ${pageNumber} of ${totalPages}`
+    )} fixed />
+  );
+
+  // Activities are split over several <Page> elements. One huge page made @react-pdf re-measure
+  // everything at each page break: 500 activities took 77s (Vercel stops at 60s). Each chunk
+  // still flows onto extra physical pages if it does not fit.
+  const chunks: any[][] = [];
+  for (let i = 0; i < details.length; i += DETAIL_CHUNK) chunks.push(details.slice(i, i + DETAIL_CHUNK));
+  if (chunks.length === 0) chunks.push([]);
+
   return (
     <Document>
       <Page size="A4" style={styles.page}>
@@ -253,103 +349,30 @@ export default function OfficialReportDocument({ data, filters, filterNames }: O
           )}
         </View>
 
-        {/* FULL DETAIL SECTION (Restructured into record blocks) */}
-        <Text style={[styles.sectionTitle, { marginTop: 30 }]} break>
-          Detailed Activities Log ({details.length} Activities)
-        </Text>
+        {pageFooter}
+      </Page>
 
-        <View style={{ flexDirection: 'column' }}>
-          {details.map((activity: any, index: number) => {
-            const dateStr = activity.activity_date ? new Date(activity.activity_date).toLocaleDateString() : 'N/A';
-            return (
-              <View key={`act-${activity.id}-${index}`} style={{ lineHeight: 1.4, marginBottom: 15, paddingBottom: 15, borderBottomWidth: 1, borderBottomColor: '#dddddd' }} wrap={false}>
-                {/* Header Line */}
-                <View style={{ flexDirection: 'row', backgroundColor: '#f9f9f9', padding: 6, marginBottom: 6 }}>
-                  <Text style={{ fontFamily: 'Helvetica-Bold', flex: 1 }}>
-                    {dateStr} | {activity.samithi_name}
-                  </Text>
-                  <Text style={{ flex: 2, textAlign: 'right', color: '#555' }}>
-                    {activity.wing_name} &gt; {activity.category_name} &gt; {activity.activity_type_name}
-                  </Text>
-                </View>
-
-                {/* Meta details */}
-                <View style={{ flexDirection: 'row', marginBottom: 4, paddingHorizontal: 6 }}>
-                  <Text style={{ flex: 1 }}>
-                    <Text style={{ fontFamily: 'Helvetica-Bold' }}>Location:</Text> {activity.location_name || 'N/A'}
-                  </Text>
-                  {/* Time field doesn't exist in original schema, but we'll include it defensively */}
-                  <Text style={{ flex: 1 }}>
-                    <Text style={{ fontFamily: 'Helvetica-Bold' }}>Time:</Text> {activity.activity_time || 'N/A'}
-                  </Text>
-                </View>
-
-                {/* Beneficiary breakdown */}
-                <View style={{ flexDirection: 'row', marginBottom: 4, paddingHorizontal: 6 }}>
-                  <Text style={{ flex: 1 }}>
-                    <Text style={{ fontFamily: 'Helvetica-Bold' }}>Beneficiaries:</Text> Male: {activity.male_participants || 0} | Female: {activity.female_participants || 0} | Children: {activity.children_participants || 0} | Total: {activity.total_beneficiaries}
-                  </Text>
-                </View>
-
-                {/* Sevadal breakdown */}
-                <View style={{ flexDirection: 'row', marginBottom: 8, paddingHorizontal: 6 }}>
-                  <Text style={{ flex: 1 }}>
-                    <Text style={{ fontFamily: 'Helvetica-Bold' }}>Sevadals:</Text> Male: {activity.male_sevadals || 0} | Female: {activity.female_sevadals || 0} | Total: {activity.total_sevadals}
-                  </Text>
-                  <Text style={{ flex: 1, textAlign: 'right' }}>
-                    <Text style={{ fontFamily: 'Helvetica-Bold' }}>Submitted by:</Text> {activity.submitted_by_name || `User ID ${activity.submitted_by || 'Unknown'}`}
-                  </Text>
-                </View>
-
-                {/* Remarks */}
-                <View style={{ paddingHorizontal: 6, marginBottom: 4 }}>
-                  <Text style={{ fontFamily: 'Helvetica-Bold', marginBottom: 2 }}>Remarks:</Text>
-                  <Text style={{ color: '#444' }}>{activity.remarks || 'No remarks provided.'}</Text>
-                </View>
-
-                {/* Additional Details (Custom Fields) */}
-                {(() => {
-                  if (!activity.custom_fields) return null;
-                  let parsed = activity.custom_fields;
-                  if (typeof parsed === 'string') {
-                    try { parsed = JSON.parse(parsed); } catch (e) { return null; }
-                  }
-                  const keys = Object.keys(parsed);
-                  if (keys.length === 0) return null;
-
-                  return (
-                    <View style={{ paddingHorizontal: 6 }}>
-                      <Text style={{ fontFamily: 'Helvetica-Bold', marginBottom: 2 }}>Additional Details:</Text>
-                      {keys.map((key: string) => {
-                        const fd = fieldDefinitions.find((f: any) => f.field_key === key);
-                        const label = fd ? fd.label : key;
-                        const value = parsed[key];
-                        return (
-                          <Text key={key} style={{ color: '#444', marginBottom: 1 }}>
-                            - <Text style={{ fontFamily: 'Helvetica-Bold' }}>{label}:</Text> {String(value)}
-                          </Text>
-                        );
-                      })}
-                    </View>
-                  );
-                })()}
-              </View>
-            );
-          })}
-
+      {/* FULL DETAIL SECTION (record blocks, one <Page> per chunk) */}
+      {chunks.map((chunk, ci) => (
+        <Page key={`details-${ci}`} size="A4" style={styles.page}>
+          {ci === 0 && (
+            <Text style={styles.sectionTitle}>Detailed Activities Log ({details.length} Activities)</Text>
+          )}
+          {ci === 0 && Number(summary.total_activities) > details.length && (
+            <Text style={{ fontSize: 9, color: '#6b0000', marginBottom: 10 }}>
+              This report covers {summary.total_activities} activities. The log below lists the latest {details.length};
+              the totals above include all of them. Use Export Excel for the complete list.
+            </Text>
+          )}
+          {chunk.map((activity: any, i: number) => renderActivity(activity, ci * DETAIL_CHUNK + i))}
           {details.length === 0 && (
-            <View style={{ padding: 10, textAlign: 'center' }}>
+            <View style={{ padding: 10, textAlign: "center" }}>
               <Text>No activities found matching these criteria.</Text>
             </View>
           )}
-        </View>
-
-        {/* Page Numbers */}
-        <Text style={styles.pageNumber} render={({ pageNumber, totalPages }) => (
-          `Page ${pageNumber} of ${totalPages}`
-        )} fixed />
-
-      </Page>
+          {pageFooter}
+        </Page>
+      ))}
     </Document>
   );
 }

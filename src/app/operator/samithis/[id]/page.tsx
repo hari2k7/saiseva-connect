@@ -1,4 +1,5 @@
 import { query } from "@/lib/db";
+import { formatDate } from "@/lib/format";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { FIELD_LABELS } from "@/lib/labels";
@@ -10,7 +11,7 @@ export default async function SamithiDrillDownPage({
 }) {
   const samithiId = Number(params.id);
 
-  if (isNaN(samithiId)) {
+  if (!Number.isInteger(samithiId) || samithiId <= 0 || samithiId > 2147483647) {
     redirect("/operator?error=not_found");
   }
 
@@ -181,7 +182,7 @@ export default async function SamithiDrillDownPage({
                 {recentActivities.map((activity: any) => (
                   <tr key={activity.id} className="hover:bg-gray-50 transition-colors">
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {activity.activity_date ? new Date(activity.activity_date).toLocaleDateString() : '-'}
+                      {activity.activity_date ? formatDate(activity.activity_date) : '-'}
                     </td>
                     <td className="px-6 py-4 text-sm text-gray-900">
                       <Link href={`/operator/activities/${activity.id}`} className="font-medium text-maroon hover:underline">

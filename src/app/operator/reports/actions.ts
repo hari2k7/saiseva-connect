@@ -216,7 +216,8 @@ export async function generateReportAction(filters: ReportFilters, page = 1, lim
   }
 }
 
-export async function exportReportAction(filters: ReportFilters) {
+// maxRows: optional cap (the Official PDF uses one; Excel export gets every row).
+export async function exportReportAction(filters: ReportFilters, maxRows?: number) {
   try {
     const session = await requireSession();
     if (session.role === "convenor" && session.samithi_id) {
@@ -301,7 +302,11 @@ export async function exportReportAction(filters: ReportFilters) {
       ${whereClause}
       ORDER BY a.activity_date DESC, a.created_at DESC
     `;
-    const data = await query(detailQuery, params);
+    const limit = Number.isInteger(maxRows) && (maxRows as number) > 0 ? (maxRows as number) : null;
+    const data = await query(
+      limit ? `${detailQuery} LIMIT $${paramCounter}` : detailQuery,
+      limit ? [...params, limit] : params
+    );
     return data;
   } catch (error: any) {
     if (error?.digest?.startsWith('NEXT_REDIRECT')) {

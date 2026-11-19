@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { loginAction } from "./actions";
 
@@ -8,8 +8,16 @@ export type LoginAccount = { id: number; label: string; role: "convenor" | "oper
 
 const LAST_ACCOUNT_KEY = "saiseva:last-account";
 
-function SubmitButton() {
+function SubmitButton({ onDone }: { onDone: () => void }) {
   const { pending } = useFormStatus();
+  // When a sign-in attempt finishes without leaving the page (wrong password), empty the
+  // password box. Otherwise the old attempt stays hidden behind the dots and the next
+  // try is typed after it, so it fails again.
+  const wasPending = useRef(false);
+  useEffect(() => {
+    if (wasPending.current && !pending) onDone();
+    wasPending.current = pending;
+  }, [pending, onDone]);
   return (
     <button
       type="submit"
@@ -30,6 +38,13 @@ export default function LoginForm({
 }) {
   const [accountId, setAccountId] = useState(initialAccountId);
   const [showPassword, setShowPassword] = useState(false);
+  const passwordRef = useRef<HTMLInputElement>(null);
+  const clearPassword = useCallback(() => {
+    if (passwordRef.current) {
+      passwordRef.current.value = "";
+      passwordRef.current.focus();
+    }
+  }, []);
 
   // Pre-select the account this phone last used (only if none was chosen already).
   useEffect(() => {
@@ -92,6 +107,7 @@ export default function LoginForm({
         </label>
         <div className="flex gap-2">
           <input
+            ref={passwordRef}
             type={showPassword ? "text" : "password"}
             id="password"
             name="password"
@@ -113,7 +129,7 @@ export default function LoginForm({
         </div>
       </div>
 
-      <SubmitButton />
+      <SubmitButton onDone={clearPassword} />
     </form>
   );
 }

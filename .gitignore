@@ -41,3 +41,5 @@ next-env.d.ts
 
 # Misc
 *.pem
+# Local end-to-end test scripts (they write AUTOTEST rows to the live DB)
+.apitest/

@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { login, logout, requireSession } from "@/lib/auth";
 import { query } from "@/lib/db";
+import { parseActivityInput } from "@/lib/activity-input";
 import { revalidatePath } from "next/cache";
 
 export async function loginAction(formData: FormData) {
@@ -46,48 +47,22 @@ export async function saveActivityAction(status: "draft" | "submitted", formData
 
     const rawId = formData.get("id");
     const id = rawId ? Number(rawId) : null;
-    const wingId = Number(formData.get("wing_id"));
-    const categoryId = Number(formData.get("category_id"));
-    const activityTypeId = Number(formData.get("activity_type_id"));
-    
-    if (rawId && isNaN(id as number)) return { success: false, error: "Invalid activity ID" };
-    if (isNaN(wingId) || isNaN(categoryId) || isNaN(activityTypeId)) {
-      return { success: false, error: "Invalid taxonomy input" };
-    }
-    
-    const maleParticipants = Number(formData.get("male_participants") || 0);
-    const femaleParticipants = Number(formData.get("female_participants") || 0);
-    const childrenParticipants = Number(formData.get("children_participants") || 0);
-    const maleSevadals = Number(formData.get("male_sevadals") || 0);
-    const femaleSevadals = Number(formData.get("female_sevadals") || 0);
+    if (rawId && (!Number.isInteger(id) || (id as number) <= 0)) return { success: false, error: "Invalid activity ID" };
 
-    if (isNaN(maleParticipants) || isNaN(femaleParticipants) || isNaN(childrenParticipants) || isNaN(maleSevadals) || isNaN(femaleSevadals)) {
-      return { success: false, error: "Invalid participant or sevadal count" };
+    const parsed = await parseActivityInput((k) => formData.get(k), Array.from(formData.keys()));
+    if (!parsed.ok) {
+      if (parsed.futureDate) redirect(`/activities/new${id ? `?edit=${id}&` : "?"}error=future_date`);
+      return { success: false, error: parsed.error };
     }
-    
-    const activityDateStr = formData.get("activity_date") as string || null;
-    
-    // Extract custom fields
-    const customFields: Record<string, string | number> = {};
-    for (const [key, value] of Array.from(formData.entries())) {
-      if (key.startsWith('custom_') && typeof value === 'string' && value.trim() !== '') {
-        const fieldKey = key.replace('custom_', '');
-        // Try to parse as number if it's numeric
-        const numVal = Number(value);
-        if (!isNaN(numVal) && value.trim() !== '') {
-          customFields[fieldKey] = numVal;
-        } else {
-          customFields[fieldKey] = value;
-        }
-      }
-    }
-    
-    if (activityDateStr) {
-      const todayIST = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
-      if (activityDateStr > todayIST) {
-        redirect(`/activities/new${id ? `?edit=${id}&` : '?'}error=future_date`);
-      }
-    }
+    const a = parsed.value;
+    const fields = [
+      a.wingId, a.categoryId, a.activityTypeId, status,
+      a.activityDate, a.activityTime, a.locationName, a.locationMapLink,
+      a.maleParticipants, a.femaleParticipants, a.childrenParticipants,
+      a.maleSevadals, a.femaleSevadals, a.remarks,
+      status === "submitted" ? new Date() : null,
+      JSON.stringify(a.customFields),
+    ];
 
     let activityIdToLog = id;
 
@@ -105,66 +80,43 @@ export async function saveActivityAction(status: "draft" | "submitted", formData
         redirect("/activities?error=not_a_draft");
       }
 
-      await query(
+      // Re-check owner and draft status in the UPDATE itself, so a double tap or a
+      // second tab can't change an activity that was submitted a moment ago.
+      const updated = await query(
         `UPDATE activities SET
            wing_id = $1, category_id = $2, activity_type_id = $3, status = $4,
            activity_date = $5, activity_time = $6, location_name = $7, location_map_link = $8,
            male_participants = $9, female_participants = $10, children_participants = $11,
            male_sevadals = $12, female_sevadals = $13, remarks = $14, submitted_at = $15, custom_fields = $16,
-           submitted_by_name = (SELECT name FROM users WHERE id = $18)
-         WHERE id = $17`,
-        [
-          wingId,
-          categoryId,
-          activityTypeId,
-          status,
-          activityDateStr,
-          formData.get("activity_time") || null,
-          formData.get("location_name") || null,
-          formData.get("location_map_link") || null,
-          maleParticipants,
-          femaleParticipants,
-          childrenParticipants,
-          maleSevadals,
-          femaleSevadals,
-          formData.get("remarks") || null,
-          status === "submitted" ? new Date() : null,
-          JSON.stringify(customFields),
-          id,
-          session.id
-        ]
+           submitted_by_name = (SELECT name FROM users WHERE id = $18), updated_at = now()
+         WHERE id = $17 AND samithi_id = $19 AND status = 'draft'
+         RETURNING id`,
+        [...fields, id, session.id, session.samithi_id]
       );
+      if (updated.length === 0) redirect("/activities?error=not_a_draft");
     } else {
-      // Insert new activity
+      // Insert new activity. client_ref (one random ID per form entry) makes a repeated
+      // submit of the same entry a no-op instead of a duplicate.
+      const rawRef = formData.get("client_ref");
+      const clientRef = typeof rawRef === "string" && /^[A-Za-z0-9-]{8,64}$/.test(rawRef) ? rawRef : null;
       const insertRes = await query(
         `INSERT INTO activities (
-           samithi_id, wing_id, category_id, activity_type_id, submitted_by, status,
+           wing_id, category_id, activity_type_id, status,
            activity_date, activity_time, location_name, location_map_link,
            male_participants, female_participants, children_participants,
-           male_sevadals, female_sevadals, remarks, submitted_at, custom_fields, submitted_by_name
+           male_sevadals, female_sevadals, remarks, submitted_at, custom_fields,
+           samithi_id, submitted_by, submitted_by_name, client_ref
          ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,
-                   (SELECT name FROM users WHERE id = $5)) RETURNING id`,
-        [
-          session.samithi_id,
-          wingId,
-          categoryId,
-          activityTypeId,
-          session.id,
-          status,
-          activityDateStr,
-          formData.get("activity_time") || null,
-          formData.get("location_name") || null,
-          formData.get("location_map_link") || null,
-          maleParticipants,
-          femaleParticipants,
-          childrenParticipants,
-          maleSevadals,
-          femaleSevadals,
-          formData.get("remarks") || null,
-          status === "submitted" ? new Date() : null,
-          JSON.stringify(customFields)
-        ]
+                   (SELECT name FROM users WHERE id = $18), $19)
+         ON CONFLICT (client_ref) WHERE client_ref IS NOT NULL DO NOTHING
+         RETURNING id`,
+        [...fields, session.samithi_id, session.id, clientRef]
       );
+      if (insertRes.length === 0) {
+        // Already saved by an earlier attempt of this same entry.
+        revalidatePath("/activities");
+        redirect("/activities");
+      }
       activityIdToLog = insertRes[0].id;
     }
 

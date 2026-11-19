@@ -1,6 +1,8 @@
 import { query } from "@/lib/db";
+import { formatDate } from "@/lib/format";
 import Link from "next/link";
 import FilterForm from "./FilterForm";
+import { isYMD } from "@/lib/validate";
 
 const RESULTS_PER_PAGE = 20;
 
@@ -10,12 +12,14 @@ export default async function OperatorActivitiesPage({
   searchParams: { [key: string]: string | string[] | undefined };
 }) {
   // Extract parameters
-  const page = Number(searchParams.page) || 1;
+  // Anything malformed in the URL is ignored rather than sent to the database.
+  const rawPage = Number(searchParams.page);
+  const page = Number.isInteger(rawPage) && rawPage >= 1 && rawPage <= 100_000 ? rawPage : 1;
   const offset = (page - 1) * RESULTS_PER_PAGE;
 
-  const startDate = typeof searchParams.start_date === "string" ? searchParams.start_date : null;
-  const endDate = typeof searchParams.end_date === "string" ? searchParams.end_date : null;
-  const status = typeof searchParams.status === "string" ? searchParams.status : null;
+  const startDate = isYMD(searchParams.start_date) ? searchParams.start_date : null;
+  const endDate = isYMD(searchParams.end_date) ? searchParams.end_date : null;
+  const status = searchParams.status === "draft" || searchParams.status === "submitted" ? searchParams.status : null;
 
   // Multi-selects can be string or string[] in Next.js searchParams
   const getArray = (param: string | string[] | undefined): string[] => {
@@ -24,10 +28,12 @@ export default async function OperatorActivitiesPage({
     return [param];
   };
 
-  const samithisIds = getArray(searchParams.samithi).map(Number).filter(n => !isNaN(n));
-  const wingsIds = getArray(searchParams.wing).map(Number).filter(n => !isNaN(n));
-  const categoriesIds = getArray(searchParams.category).map(Number).filter(n => !isNaN(n));
-  const activityTypesIds = getArray(searchParams.activity_type).map(Number).filter(n => !isNaN(n));
+  const ids = (p: string | string[] | undefined) =>
+    getArray(p).map(Number).filter((n) => Number.isInteger(n) && n > 0 && n < 2_147_483_647).slice(0, 200);
+  const samithisIds = ids(searchParams.samithi);
+  const wingsIds = ids(searchParams.wing);
+  const categoriesIds = ids(searchParams.category);
+  const activityTypesIds = ids(searchParams.activity_type);
 
   // Build dynamic SQL query
   let whereClauses: string[] = ["1=1"];
@@ -153,7 +159,7 @@ export default async function OperatorActivitiesPage({
                 {activities.map((activity: any) => (
                   <tr key={activity.id} className="hover:bg-gray-50 transition-colors">
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {activity.activity_date ? new Date(activity.activity_date).toLocaleDateString() : '-'}
+                      {activity.activity_date ? formatDate(activity.activity_date) : '-'}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                       <Link href={`/operator/samithis/${activity.samithi_id}`} className="hover:underline text-blue-600">

@@ -28,7 +28,7 @@ export default async function NewActivityPage({
 
     if (searchParams.edit) {
       const editId = Number(searchParams.edit);
-      if (isNaN(editId)) {
+      if (!Number.isInteger(editId) || editId <= 0 || editId > 2147483647) {
         redirect("/activities?error=invalid_id");
       }
       const res = await query(`SELECT * FROM activities WHERE id = $1`, [editId]);

@@ -1,6 +1,6 @@
 import { SessionUser } from "@/lib/auth";
-import { logoutAction } from "@/app/actions";
 import InstallAppButton from "./InstallAppButton";
+import LogoutButton from "./LogoutButton";
 
 export default function TopBar({ session }: { session: SessionUser }) {
   return (
@@ -13,14 +13,7 @@ export default function TopBar({ session }: { session: SessionUser }) {
         </div>
         <div className="flex items-center gap-4">
           <InstallAppButton />
-          <form action={logoutAction}>
-            <button 
-              type="submit" 
-              className="text-sm font-medium text-gray-600 hover:text-saffron transition-colors"
-            >
-              Logout
-            </button>
-          </form>
+          <LogoutButton />
         </div>
       </div>
     </header>

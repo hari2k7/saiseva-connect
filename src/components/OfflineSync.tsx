@@ -1,11 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { getQueuedActivities, removeQueuedActivity } from "@/lib/offline";
+
+// Only one sync at a time in this tab (online event, page load and page change can overlap).
+let syncInProgress = false;
+// The offline copy of the New Activity form is refreshed once per app load.
+let formWarmed = false;
 
 export default function OfflineSync() {
   const pathname = usePathname();
+  const router = useRouter();
   const [isOnline, setIsOnline] = useState(true);
   const [syncFailedCount, setSyncFailedCount] = useState(0);
   const [rejected, setRejected] = useState<string[]>([]);
@@ -38,6 +44,25 @@ export default function OfflineSync() {
     };
   }, []);
 
+  // Keep a fresh copy of the New Activity form for offline use: when a convenor opens the
+  // dashboard online, load the form once in the background (the service worker saves it).
+  useEffect(() => {
+    if (pathname !== "/dashboard" || formWarmed || !navigator.onLine) return;
+    if (!("serviceWorker" in navigator) || !navigator.serviceWorker.controller) return;
+    formWarmed = true;
+    (async () => {
+      const res = await fetch("/activities/new", { headers: { Accept: "text/html" }, credentials: "same-origin" });
+      if (!res.ok || res.redirected) return;
+      // Also load the page's own JS/CSS files, so the service worker has everything the form
+      // needs offline even if the user never opened the form while online.
+      const html = await res.text();
+      const assets = Array.from(new Set(html.match(/\/_next\/static\/[^"'\s)]+/g) ?? []));
+      await Promise.all(assets.map((a) => fetch(a).catch(() => undefined)));
+    })().catch(() => {
+      formWarmed = false;
+    });
+  }, [pathname]);
+
   // Try again after moving to another page (e.g. right after logging in),
   // but only when something is still waiting.
   useEffect(() => {
@@ -47,7 +72,26 @@ export default function OfflineSync() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
+  // Runs one sync. Uses a browser lock when available so two open tabs never send the same
+  // entries at the same time (the server also ignores repeats via client_ref).
   const syncQueue = async () => {
+    if (syncInProgress) return;
+    syncInProgress = true;
+    try {
+      const locks = (navigator as any).locks;
+      if (locks?.request) {
+        await locks.request("saiseva-offline-sync", { ifAvailable: true }, async (lock: unknown) => {
+          if (lock) await runSync();
+        });
+      } else {
+        await runSync();
+      }
+    } finally {
+      syncInProgress = false;
+    }
+  };
+
+  const runSync = async () => {
     try {
       const queuedItems = await getQueuedActivities();
       if (queuedItems.length === 0) return;
@@ -98,8 +142,9 @@ export default function OfflineSync() {
       }
 
       // Refresh only if everything synced, so any message stays visible
+      // A refresh, not a reload: a form the user is typing in keeps its contents.
       if (failures === 0 && loginNeeded === 0 && otherAccount === 0 && newlyRejected.length === 0) {
-        window.location.reload();
+        router.refresh();
       }
     } catch (e) {
       console.error("Error during sync operation", e);

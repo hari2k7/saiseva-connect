@@ -1,19 +1,29 @@
 import { requireSession } from "@/lib/auth";
+import { formatDate } from "@/lib/format";
 import { query } from "@/lib/db";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import DeleteButton from "./DeleteButton";
 
+const PAGE_SIZE = 50;
+
 export default async function ActivitiesPage({
   searchParams,
 }: {
-  searchParams: { error?: string };
+  searchParams: { error?: string; page?: string };
 }) {
   const session = await requireSession();
 
   if (session.role !== "convenor" || !session.samithi_id) {
     redirect("/");
   }
+
+  const rawPage = Number(searchParams.page);
+  const page = Number.isInteger(rawPage) && rawPage >= 1 && rawPage <= 100_000 ? rawPage : 1;
+
+  const countRes = await query(`SELECT COUNT(*)::int AS n FROM activities WHERE samithi_id = $1`, [session.samithi_id]);
+  const total: number = countRes[0]?.n ?? 0;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   const activities = await query(
     `SELECT 
@@ -28,8 +38,9 @@ export default async function ActivitiesPage({
      JOIN activity_types t ON a.activity_type_id = t.id
      JOIN users u ON a.submitted_by = u.id
      WHERE a.samithi_id = $1
-     ORDER BY a.activity_date DESC NULLS LAST, a.submitted_at DESC NULLS LAST, a.id DESC`,
-    [session.samithi_id]
+     ORDER BY a.activity_date DESC NULLS LAST, a.submitted_at DESC NULLS LAST, a.id DESC
+     LIMIT $2 OFFSET $3`,
+    [session.samithi_id, PAGE_SIZE, (page - 1) * PAGE_SIZE]
   );
 
   return (
@@ -89,7 +100,7 @@ export default async function ActivitiesPage({
                 {activities.map((activity) => (
                   <tr key={activity.id} className="hover:bg-gray-50">
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {activity.activity_date ? new Date(activity.activity_date).toLocaleDateString() : "N/A"}
+                      {activity.activity_date ? formatDate(activity.activity_date) : "N/A"}
                     </td>
                     <td className="px-6 py-4 text-sm text-gray-900">
                       <div className="font-medium text-maroon">{activity.activity_type_name}</div>
@@ -126,6 +137,22 @@ export default async function ActivitiesPage({
           </div>
         )}
       </div>
+
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between mt-4 text-sm">
+          {page > 1 ? (
+            <Link href={`/activities?page=${page - 1}`} className="px-4 py-2 border border-gray-300 rounded-md bg-white hover:bg-gray-50">
+              &larr; Newer
+            </Link>
+          ) : <span />}
+          <span className="text-gray-500">Page {page} of {totalPages}</span>
+          {page < totalPages ? (
+            <Link href={`/activities?page=${page + 1}`} className="px-4 py-2 border border-gray-300 rounded-md bg-white hover:bg-gray-50">
+              Older &rarr;
+            </Link>
+          ) : <span />}
+        </div>
+      )}
     </div>
   );
 }

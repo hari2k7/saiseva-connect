@@ -1,10 +1,16 @@
-import { openDB } from 'idb';
+// idb is loaded only in the browser, when the queue is first used. Importing it at the top made
+// server rendering of every page fail ("Element type is invalid") after the Next.js 14.2.35 update.
+async function loadOpenDB() {
+  const { openDB } = await import('idb');
+  return openDB;
+}
 
 const DB_NAME = 'saiseva-offline-store';
 const STORE_NAME = 'activities-sync-queue';
 
 export async function initDB() {
   try {
+    const openDB = await loadOpenDB();
     return await openDB(DB_NAME, 1, {
       upgrade(db) {
         if (!db.objectStoreNames.contains(STORE_NAME)) {
@@ -18,11 +24,20 @@ export async function initDB() {
   }
 }
 
+// Random ID for one offline entry; the server uses it to ignore repeats of the same entry.
+export function newClientRef(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 export async function queueActivitySubmission(payload: any) {
   try {
     const db = await initDB();
     return await db.add(STORE_NAME, {
       ...payload,
+      client_ref: payload.client_ref || newClientRef(),
       queuedAt: Date.now(),
     });
   } catch (error) {

@@ -15,12 +15,15 @@
 - Label rename (Participants -> Beneficiaries) done in the UI, PDF and Excel; DB columns unchanged.
 - Photo upload was tried (Google Drive) and reverted. The GOOGLE_* variables in .env are left over from it.
 
+- Production-readiness pass (2026-11-19): Next.js 14.2.35; shared input validation; duplicate guard (client_ref, migration 2026-11-23 run on live); offline form opens without internet, weak-connection fallback, sync lock; calendar per month; activity history paged; Official PDF 13x faster and capped at 1,000 listed activities; Indian date format; DB pool tuned; vercel.json -> bom1. Tested: 73/73 page/API/role checks, 12/12 headless offline checks, full convenor/operator/admin UI flows, load test with 0 errors at 60 simultaneous users (local).
+
 ## To-do (priority order)
+0. Deploy checklist for this release: (a) Vercel: confirm Functions region is Mumbai (bom1) after deploy; (b) Vercel DATABASE_URL -> Supabase transaction pooler (port 6543), keep 5432 in the GitHub backup secret; (c) SESSION_SECRET set in Vercel; (d) after deploy, open the app once online on each phone so the offline form is saved.
 1. Finish real login go-live: SESSION_SECRET in Vercel, deploy, test each role on the live site in incognito. Then delete credentials.csv.
 2. Once the live login works: fresh backup, then run migration 2026-11-21 (drops the plaintext `users.password` column).
 3. Test the date fix in the app: future-date message, edited draft keeps its date, offline future date rejected.
 4. Restore test: decrypt the artifact (gpg), restore into a scratch Supabase project, compare row counts with live, then delete the scratch project and the decrypted files.
 5. Test Settings → Categories as admin after migration 2026-11-22: add a category with a custom field, enter an activity with it, then remove the field (should be hidden, value still in PDF).
-6. Before real use: replace the pincode passwords (`scripts/set-passwords.mjs --generate credentials-new.csv`), remove dummy/test data, check git history for any committed .env, move Supabase/Vercel/GitHub ownership from the personal account to the organisation, stop the 7-day Supabase pause (a keep-alive or the Pro plan), add service-worker cache versioning (skipWaiting/clients.claim), and review `npm audit` (Next 14.2.5 and others).
+6. Before real use: replace the pincode passwords (`scripts/set-passwords.mjs --generate credentials-new.csv`), remove dummy/test data, check git history for any committed .env, move Supabase/Vercel/GitHub ownership from the personal account to the organisation, stop the 7-day Supabase pause (a keep-alive or the Pro plan), add service-worker cache versioning (skipWaiting/clients.claim), and plan the Next.js 15 upgrade (remaining advisories need it; none affect features this app uses), and replace xlsx (no fix available; only used to write files).
 7. Pilot with 1-2 Samithis, then roll out.
 8. Later / deferred: separate operator/admin accounts per person, drop the unused `saved_reports` table, remove leftover GOOGLE_* env vars, move `themeColor` to `viewport`, photo upload (Cloudflare R2 recommended, 10 GB free, zero egress), approval workflow, notifications, Youth wing, Tamil language, multi-district.

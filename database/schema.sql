@@ -121,8 +121,11 @@ CREATE TABLE activities (
 
   created_at            TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at            TIMESTAMPTZ NOT NULL DEFAULT now(),
-  submitted_at          TIMESTAMPTZ
+  submitted_at          TIMESTAMPTZ,
+  client_ref            TEXT            -- random ID from the phone for offline entries; prevents duplicates
 );
+
+CREATE UNIQUE INDEX idx_activities_client_ref ON activities (client_ref) WHERE client_ref IS NOT NULL;
 
 CREATE INDEX idx_activities_samithi ON activities(samithi_id);
 CREATE INDEX idx_activities_date ON activities(activity_date);

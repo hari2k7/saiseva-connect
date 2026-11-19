@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatDate } from "@/lib/format";
 import { FIELD_LABELS } from "@/lib/labels";
 
 type ReportViewProps = {
@@ -115,7 +116,7 @@ export default function ReportView({ reportData, filters, page, onPageChange }: 
                 {details.map((activity: any) => (
                   <tr key={activity.id} className="border-b hover:bg-gray-50">
                     <td className="py-3 px-4 whitespace-nowrap">
-                      {activity.activity_date ? new Date(activity.activity_date).toLocaleDateString() : 'N/A'}
+                      {activity.activity_date ? formatDate(activity.activity_date) : 'N/A'}
                     </td>
                     <td className="py-3 px-4">{activity.samithi_name}</td>
                     <td className="py-3 px-4 text-gray-500">
