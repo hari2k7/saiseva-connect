@@ -1,12 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { getQueuedActivities, removeQueuedActivity } from "@/lib/offline";
 
 export default function OfflineSync() {
+  const pathname = usePathname();
   const [isOnline, setIsOnline] = useState(true);
   const [syncFailedCount, setSyncFailedCount] = useState(0);
   const [rejected, setRejected] = useState<string[]>([]);
+  const [loginNeededCount, setLoginNeededCount] = useState(0);
+  const [otherAccountCount, setOtherAccountCount] = useState(0);
 
   useEffect(() => {
     setIsOnline(navigator.onLine);
@@ -34,12 +38,23 @@ export default function OfflineSync() {
     };
   }, []);
 
+  // Try again after moving to another page (e.g. right after logging in),
+  // but only when something is still waiting.
+  useEffect(() => {
+    if ((loginNeededCount > 0 || otherAccountCount > 0) && navigator.onLine) {
+      syncQueue();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
+
   const syncQueue = async () => {
     try {
       const queuedItems = await getQueuedActivities();
       if (queuedItems.length === 0) return;
 
       let failures = 0;
+      let loginNeeded = 0;
+      let otherAccount = 0;
       const newlyRejected: string[] = [];
 
       for (const item of queuedItems) {
@@ -59,8 +74,14 @@ export default function OfflineSync() {
             const where = item.location_name ? `, ${item.location_name}` : "";
             newlyRejected.push(`${item.activity_date || "no date"}${where}: ${body.error || "invalid data"}`);
             await removeQueuedActivity(item.id);
+          } else if (res.status === 401) {
+            // Not logged in (or login expired): keep it until they log in.
+            loginNeeded++;
+          } else if (res.status === 403 || res.status === 409) {
+            // Logged in as a different account than the one that entered it: keep it.
+            otherAccount++;
           } else {
-            // Auth, server or network trouble: keep it queued and retry later.
+            // Server or network trouble: keep it queued and retry later.
             failures++;
           }
         } catch (error) {
@@ -70,12 +91,14 @@ export default function OfflineSync() {
       }
 
       setSyncFailedCount(failures);
+      setLoginNeededCount(loginNeeded);
+      setOtherAccountCount(otherAccount);
       if (newlyRejected.length > 0) {
         setRejected((prev) => [...prev, ...newlyRejected]);
       }
 
-      // Refresh if everything synced; skip it when there are rejections so the message stays visible
-      if (failures === 0 && newlyRejected.length === 0) {
+      // Refresh only if everything synced, so any message stays visible
+      if (failures === 0 && loginNeeded === 0 && otherAccount === 0 && newlyRejected.length === 0) {
         window.location.reload();
       }
     } catch (e) {
@@ -104,6 +127,24 @@ export default function OfflineSync() {
     return (
       <div className="bg-yellow-500 text-white text-center py-2 text-sm font-medium sticky top-0 z-50">
         You are offline. Some features may be restricted. New activities will be saved locally.
+      </div>
+    );
+  }
+
+  const plural = (n: number) => (n === 1 ? "1 saved activity is" : `${n} saved activities are`);
+
+  if (loginNeededCount > 0) {
+    return (
+      <div className="bg-yellow-600 text-white text-center py-2 px-4 text-sm font-medium sticky top-0 z-50">
+        {plural(loginNeededCount)} waiting on this phone. Please log in to send {loginNeededCount === 1 ? "it" : "them"}.
+      </div>
+    );
+  }
+
+  if (otherAccountCount > 0) {
+    return (
+      <div className="bg-yellow-600 text-white text-center py-2 px-4 text-sm font-medium sticky top-0 z-50">
+        {plural(otherAccountCount)} waiting on this phone for a different Samithi. Log in as that Samithi to send {otherAccountCount === 1 ? "it" : "them"}.
       </div>
     );
   }

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 export default async function DashboardPage() {
-  const session = requireSession();
+  const session = await requireSession();
 
   if (session.role === "operator" || session.role === "admin") {
     redirect("/operator");

@@ -6,12 +6,22 @@ import { query } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 
 export async function loginAction(formData: FormData) {
-  const username = String(formData.get("username") ?? "");
-  const password = String(formData.get("password") ?? "");
+  const userId = Number(formData.get("user_id"));
+  const password = String(formData.get("password") ?? "").trim();
 
-  const user = await login(username, password);
-  if (!user) {
+  if (!Number.isInteger(userId) || userId <= 0 || password === "") {
     redirect("/?error=invalid");
+  }
+
+  let user;
+  try {
+    user = await login(userId, password);
+  } catch (error) {
+    console.error("loginAction error:", error);
+    redirect("/?error=server");
+  }
+  if (!user) {
+    redirect(`/?error=invalid&account=${userId}`);
   }
 
   if (user.role === "convenor") {
@@ -28,7 +38,7 @@ export async function logoutAction() {
 
 export async function saveActivityAction(status: "draft" | "submitted", formData: FormData) {
   try {
-    const session = requireSession();
+    const session = await requireSession();
 
     if (session.role !== "convenor" || !session.samithi_id) {
       return { success: false, error: "Only Convenors with an assigned Samithi can submit activities" };
@@ -178,7 +188,7 @@ export async function saveActivityAction(status: "draft" | "submitted", formData
 
 export async function deleteActivityAction(id: number) {
   try {
-    const session = requireSession();
+    const session = await requireSession();
 
     if (session.role !== "convenor" || !session.samithi_id) {
       return { success: false, error: "Only Convenors with an assigned Samithi can delete activities" };

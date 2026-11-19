@@ -12,12 +12,12 @@ export const metadata: Metadata = {
   themeColor: "#f4901e",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const session = getSession();
+  const session = await getSession();
 
   return (
     <html lang="en">

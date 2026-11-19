@@ -4,13 +4,23 @@ import { query } from "@/lib/db";
 
 export async function POST(req: NextRequest) {
   try {
-    const session = getSession();
+    const session = await getSession();
     
-    if (!session || session.role !== "convenor" || !session.samithi_id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+    if (!session) {
+      return NextResponse.json({ error: "Login required" }, { status: 401 });
+    }
+    if (session.role !== "convenor" || !session.samithi_id) {
+      return NextResponse.json({ error: "Only a Samithi account can sync activities" }, { status: 403 });
     }
 
     const payload = await req.json();
+
+    // Entries queued while logged in as another Samithi (shared phone) must not be saved
+    // under this Samithi. Keep them queued until that Samithi logs in again.
+    // Entries queued before this check existed carry no Samithi and are accepted as before.
+    if (payload.queued_samithi_id != null && Number(payload.queued_samithi_id) !== session.samithi_id) {
+      return NextResponse.json({ error: "This entry belongs to a different Samithi" }, { status: 409 });
+    }
 
     const wingId = Number(payload.wing_id);
     const categoryId = Number(payload.category_id);

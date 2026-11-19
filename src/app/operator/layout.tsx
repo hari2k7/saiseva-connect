@@ -3,12 +3,12 @@ import Link from "next/link";
 import { getSession } from "@/lib/auth";
 import OperatorNav from "./OperatorNav";
 
-export default function OperatorLayout({
+export default async function OperatorLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const session = getSession();
+  const session = await getSession();
 
   if (!session) {
     redirect("/");

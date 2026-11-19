@@ -14,7 +14,7 @@ function normalisePhone(raw: string): string | null {
 
 export async function updateConvenorAction(formData: FormData) {
   try {
-    const session = requireSession();
+    const session = await requireSession();
     if (session.role !== "operator") {
       return { success: false, error: "Only the operator can change convenor details." };
     }

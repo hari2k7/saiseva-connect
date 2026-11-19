@@ -7,7 +7,7 @@ type ActivityType = { id: number; category_id: number; name: string; sort_order:
 
 export default async function AdminTaxonomyPage() {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const session = requireSession();
+  const session = await requireSession();
   
   const [wings, categories, activityTypes] = await Promise.all([
     query<Wing>("SELECT * FROM wings ORDER BY sort_order ASC, name ASC"),

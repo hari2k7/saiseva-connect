@@ -1,4 +1,5 @@
 // Settings sections. Add future settings pages here.
 export const SETTINGS_TABS = [
   { href: "/operator/settings/convenors", label: "Convenors" },
+  { href: "/operator/settings/logins", label: "Logins" },
 ];

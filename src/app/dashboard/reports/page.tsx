@@ -5,7 +5,7 @@ import Link from "next/link";
 import ReportBuilderClient from "@/app/operator/reports/ReportBuilderClient";
 
 export default async function ConvenorReportsPage() {
-  const session = requireSession();
+  const session = await requireSession();
 
   if (session.role !== "convenor") {
     redirect("/");

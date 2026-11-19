@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import ReportBuilderClient from "./ReportBuilderClient";
 
 export default async function ReportsPage() {
-  const session = requireSession();
+  const session = await requireSession();
 
   if (session.role === "convenor") {
     redirect("/dashboard");

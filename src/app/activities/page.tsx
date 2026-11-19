@@ -9,7 +9,7 @@ export default async function ActivitiesPage({
 }: {
   searchParams: { error?: string };
 }) {
-  const session = requireSession();
+  const session = await requireSession();
 
   if (session.role !== "convenor" || !session.samithi_id) {
     redirect("/");

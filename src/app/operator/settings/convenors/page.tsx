@@ -3,7 +3,7 @@ import { query } from "@/lib/db";
 import ConvenorRow from "./ConvenorRow";
 
 export default async function ConvenorsPage() {
-  const session = requireSession();
+  const session = await requireSession();
   const canEdit = session.role === "operator";
 
   const rows = await query(

@@ -9,7 +9,7 @@ export default async function NewActivityPage({
 }: {
   searchParams: { edit?: string; error?: string };
 }) {
-  const session = requireSession();
+  const session = await requireSession();
 
   if (session.role !== "convenor" || !session.samithi_id) {
     redirect("/");
@@ -86,7 +86,7 @@ export default async function NewActivityPage({
         </div>
       )}
 
-      <ActivityForm taxonomy={taxonomy} initialData={initialData} />
+      <ActivityForm taxonomy={taxonomy} initialData={initialData} samithiId={session.samithi_id!} />
     </div>
   );
 }

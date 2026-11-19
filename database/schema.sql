@@ -38,6 +38,9 @@ CREATE TABLE users (
   role          user_role NOT NULL,
   samithi_id    INTEGER REFERENCES samithis(id), -- set for convenors, NULL for operator/admin
   phone         TEXT,                   -- convenor contact, edited by the operator
+  password_hash TEXT,                   -- bcrypt hash; login uses this, not `password`
+  token_version INTEGER NOT NULL DEFAULT 0, -- bumped on reset to log out old sessions
+  last_login_at TIMESTAMPTZ,
   is_active     BOOLEAN NOT NULL DEFAULT TRUE,
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );

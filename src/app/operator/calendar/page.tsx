@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import CalendarClient from "./CalendarClient";
 
 export default async function OperatorCalendarPage() {
-  const session = requireSession();
+  const session = await requireSession();
   
   if (session.role === "convenor") {
     redirect("/dashboard");

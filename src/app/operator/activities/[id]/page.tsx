@@ -9,7 +9,7 @@ export default async function ActivityDetailPage({
 }: {
   params: { id: string };
 }) {
-  const session = requireSession();
+  const session = await requireSession();
   
   if (session.role === "convenor") {
     redirect("/dashboard");

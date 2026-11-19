@@ -1,23 +1,14 @@
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import bcrypt from "bcryptjs";
 import { query } from "./db";
+import { SESSION_COOKIE, sessionCookieOptions, signSession, verifySession } from "./session-token";
 
-// ============================================================
-// PHASE 1 AUTH — HARDCODED CREDENTIALS, PLAINTEXT PASSWORDS
-//
-// This is intentionally minimal, per the project decision to defer
-// real authentication. It checks username/password against the
-// `users` table (seeded with plaintext passwords) and stores the
-// logged-in user's id in a plain cookie.
-//
-// BEFORE REAL USERS TOUCH THIS SYSTEM:
-//   - Replace with hashed passwords (bcrypt/argon2)
-//   - Replace the cookie with a signed/encrypted session (or swap
-//     this whole module for Supabase Auth / Clerk / NextAuth)
-//   - Add rate limiting on login attempts
-// ============================================================
-
-const SESSION_COOKIE = "sssso_session";
+// Login: bcrypt-hashed passwords (users.password_hash) and a signed JWT cookie.
+// The cookie only proves "user X, token_version N". Every request re-reads the user
+// from the database, so deactivating an account or resetting its password takes
+// effect immediately, and the displayed name is always current.
 
 export type SessionUser = {
   id: number;
@@ -27,43 +18,47 @@ export type SessionUser = {
   samithi_id: number | null;
 };
 
-export async function login(username: string, password: string): Promise<SessionUser | null> {
-  const rows = await query<SessionUser>(
-    `SELECT id, name, username, role, samithi_id
-     FROM users
-     WHERE username = $1 AND password = $2 AND is_active = TRUE`,
-    [username, password]
+// Used when the account does not exist, so a wrong account and a wrong password take the same time.
+const DUMMY_HASH = "$2a$10$CvYXWgNa81oqpz7ZWyiNJeQc/IwmQ5NXzQ2LmiERxAmYxvotEGXzu";
+
+export async function login(userId: number, password: string): Promise<SessionUser | null> {
+  const rows = await query(
+    `SELECT id, name, username, role, samithi_id, password_hash, token_version
+       FROM users
+      WHERE id = $1 AND is_active = TRUE`,
+    [userId]
   );
-
-  if (rows.length === 0) return null;
-
   const user = rows[0];
-  cookies().set(SESSION_COOKIE, JSON.stringify(user), {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-    maxAge: 60 * 60 * 24 * 7, // 7 days
-  });
 
-  return user;
+  const ok = await bcrypt.compare(password, user?.password_hash ?? DUMMY_HASH);
+  if (!user || !user.password_hash || !ok) return null;
+
+  cookies().set(SESSION_COOKIE, await signSession(user.id, user.token_version), sessionCookieOptions);
+  await query(`UPDATE users SET last_login_at = now() WHERE id = $1`, [user.id]);
+
+  return { id: user.id, name: user.name, username: user.username, role: user.role, samithi_id: user.samithi_id };
 }
 
 export function logout() {
   cookies().delete(SESSION_COOKIE);
 }
 
-export function getSession(): SessionUser | null {
-  const raw = cookies().get(SESSION_COOKIE)?.value;
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw) as SessionUser;
-  } catch {
-    return null;
-  }
-}
+// Cached per request, so many calls in one page cost one database lookup.
+export const getSession = cache(async (): Promise<SessionUser | null> => {
+  const claims = await verifySession(cookies().get(SESSION_COOKIE)?.value);
+  if (!claims) return null;
 
-export function requireSession(): SessionUser {
-  const session = getSession();
+  const rows = await query(
+    `SELECT id, name, username, role, samithi_id
+       FROM users
+      WHERE id = $1 AND is_active = TRUE AND token_version = $2`,
+    [claims.uid, claims.tv]
+  );
+  return (rows[0] as SessionUser) ?? null;
+});
+
+export async function requireSession(): Promise<SessionUser> {
+  const session = await getSession();
   if (!session) redirect("/");
   return session;
 }

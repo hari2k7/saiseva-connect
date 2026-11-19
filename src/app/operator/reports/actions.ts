@@ -14,7 +14,7 @@ export type ReportFilters = {
 
 export async function generateReportAction(filters: ReportFilters, page = 1, limit = 20) {
   try {
-    const session = requireSession();
+    const session = await requireSession();
     if (session.role === "convenor" && session.samithi_id) {
       // Forcefully override samithiIds to the Convenor's own Samithi.
       // TODO: If a Convenor is ever assigned multiple Samithis, this single-value override logic needs revisiting to support an array of authorized IDs.
@@ -218,7 +218,7 @@ export async function generateReportAction(filters: ReportFilters, page = 1, lim
 
 export async function exportReportAction(filters: ReportFilters) {
   try {
-    const session = requireSession();
+    const session = await requireSession();
     if (session.role === "convenor" && session.samithi_id) {
       // Forcefully override samithiIds to the Convenor's own Samithi.
       // TODO: If a Convenor is ever assigned multiple Samithis, this single-value override logic needs revisiting to support an array of authorized IDs.

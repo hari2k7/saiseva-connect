@@ -31,6 +31,7 @@ type TaxonomyData = {
 type ActivityFormProps = {
   taxonomy: TaxonomyData;
   initialData?: any;
+  samithiId: number;
 };
 
 function SubmitButtons({ isEditing }: { isEditing: boolean }) {
@@ -60,7 +61,7 @@ function SubmitButtons({ isEditing }: { isEditing: boolean }) {
   );
 }
 
-export default function ActivityForm({ taxonomy, initialData }: ActivityFormProps) {
+export default function ActivityForm({ taxonomy, initialData, samithiId }: ActivityFormProps) {
   const [wingId, setWingId] = useState<string>(initialData?.wing_id?.toString() || "");
   const [categoryId, setCategoryId] = useState<string>(initialData?.category_id?.toString() || "");
   const [activityTypeId, setActivityTypeId] = useState<string>(initialData?.activity_type_id?.toString() || "");
@@ -92,6 +93,8 @@ export default function ActivityForm({ taxonomy, initialData }: ActivityFormProp
       
       const payload = Object.fromEntries(formData.entries());
       payload.status = status;
+      // Remember which Samithi this was entered for, so a shared phone can't sync it under another one.
+      payload.queued_samithi_id = String(samithiId);
       try {
         await queueActivitySubmission(payload);
         alert("Saved offline. Will sync when back online.");
