@@ -10,6 +10,8 @@ build/
 
 # Environment variables — NEVER commit real secrets
 .env
+# Any other settings file too (e.g. .env.production with the production database)
+.env.*
 # Login password lists used by scripts/set-passwords.mjs
 credentials*.csv
 .env.local
