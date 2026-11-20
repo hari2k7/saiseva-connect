@@ -7,6 +7,7 @@ import { parseActivityInput } from "@/lib/activity-input";
 import { ActivitySnapshot, diffSnapshots, loadSnapshot } from "@/lib/activity-changes";
 import { deleteFromStorage, isRef, parsePhotoIds, photoFolder, syncActivityPhotos } from "@/lib/photos";
 import { revalidatePath } from "next/cache";
+import { logError } from "@/lib/errors";
 
 export async function loginAction(formData: FormData) {
   const userId = Number(formData.get("user_id"));
@@ -20,7 +21,7 @@ export async function loginAction(formData: FormData) {
   try {
     user = await login(userId, password);
   } catch (error) {
-    console.error("loginAction error:", error);
+    await logError("loginAction", error);
     redirect("/?error=server");
   }
   if (!user) {
@@ -188,7 +189,7 @@ export async function saveActivityAction(status: "draft" | "submitted", formData
     if (error?.digest?.startsWith('NEXT_REDIRECT')) {
       throw error;
     }
-    console.error("saveActivityAction error:", error);
+    await logError("saveActivityAction", error);
     return { success: false, error: "A server error occurred while saving the activity. Please try again." };
   }
 
@@ -239,7 +240,7 @@ export async function deleteActivityAction(id: number) {
     if (error?.digest?.startsWith('NEXT_REDIRECT')) {
       throw error;
     }
-    console.error("deleteActivityAction error:", error);
+    await logError("deleteActivityAction", error);
     return { success: false, error: "A server error occurred while deleting the activity. Please try again." };
   }
 

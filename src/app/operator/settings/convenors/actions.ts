@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireSession } from "@/lib/auth";
 import { query } from "@/lib/db";
+import { logError } from "@/lib/errors";
 
 // Accepts "98765 43210", "+91 98765-43210", "09876543210" etc.
 // Returns the 10-digit number, "" for blank, or null if invalid.
@@ -56,7 +57,7 @@ export async function updateConvenorAction(formData: FormData) {
     if (error?.digest?.startsWith("NEXT_REDIRECT")) {
       throw error;
     }
-    console.error("updateConvenorAction error:", error);
+    await logError("updateConvenorAction", error);
     return { success: false, error: "A server error occurred while saving. Please try again." };
   }
 }

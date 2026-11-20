@@ -3,6 +3,7 @@ import { formatDate } from "@/lib/format";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { FIELD_LABELS } from "@/lib/labels";
+import { logError } from "@/lib/errors";
 
 export default async function SamithiDrillDownPage({
   params,
@@ -83,7 +84,7 @@ export default async function SamithiDrillDownPage({
     if (error?.digest?.startsWith('NEXT_REDIRECT')) {
       throw error;
     }
-    console.error("SamithiDrillDownPage error:", error);
+    await logError("SamithiDrillDownPage", error);
     return (
       <div className="flex flex-col gap-6">
         <div className="flex items-center space-x-4 mb-2">

@@ -3,6 +3,7 @@ import { query } from "@/lib/db";
 import { redirect } from "next/navigation";
 import InstallAppButton from "@/components/InstallAppButton";
 import LoginForm, { LoginAccount } from "./LoginForm";
+import { logError } from "@/lib/errors";
 
 export default async function LoginPage({
   searchParams,
@@ -33,7 +34,7 @@ export default async function LoginPage({
         ORDER BY (u.role <> 'convenor'), label`
     );
   } catch (error) {
-    console.error("LoginPage accounts error:", error);
+    await logError("LoginPage accounts", error);
     loadFailed = true;
   }
 

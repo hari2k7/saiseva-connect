@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import type { PoolClient } from "pg";
 import { requireSession, SessionUser } from "@/lib/auth";
 import { pool, query } from "@/lib/db";
+import { logError } from "@/lib/errors";
 
 // Category management (admin only).
 // "Remove" is safe for history: anything already used by an activity is hidden instead of deleted,
@@ -52,10 +53,10 @@ async function audit(c: PoolClient, s: SessionUser, entity: string, id: number, 
   );
 }
 
-function handle(error: any, where: string) {
+async function handle(error: any, where: string) {
   if (error?.digest?.startsWith("NEXT_REDIRECT")) throw error;
   if (error?.code === "23505") return { success: false as const, error: "That name is already used." };
-  console.error(`${where} error:`, error);
+  await logError(where, error);
   return SERVER_ERROR;
 }
 

@@ -25,6 +25,8 @@
 
 - Convenors can correct submitted activities; each change is recorded field by field (old -> new) and shown in the activity history to operators and convenors. Tested 12/12 (2026-11-20).
 
+- Daily health check (2026-11-20): keep-alive, space alerts (DB + Cloudinary at 80%), app error summary, website check, via GitHub Actions; failure = email. Error logging to app_errors (migration 2026-11-25 run on live). Tested locally: all good / errors / space alert / flood guard. GitHub setup deferred until the move to the organisation account (see to-do). Cloudinary still holds its own ~173 MB of sample files (not the app's).
+
 ## To-do (priority order)
 0. Deploy checklist for this release: (a) Vercel: confirm Functions region is Mumbai (bom1) after deploy; (b) Vercel DATABASE_URL -> Supabase transaction pooler (port 6543), keep 5432 in the GitHub backup secret; (c) SESSION_SECRET set in Vercel; (d) after deploy, open the app once online on each phone so the offline form is saved.
 1. Finish real login go-live: SESSION_SECRET in Vercel, deploy, test each role on the live site in incognito. Then delete credentials.csv.
@@ -32,6 +34,6 @@
 3. Test the date fix in the app: future-date message, edited draft keeps its date, offline future date rejected.
 4. Restore test: decrypt the artifact (gpg), restore into a scratch Supabase project, compare row counts with live, then delete the scratch project and the decrypted files.
 5. Test Settings → Categories as admin on the live site (tested locally against live DB: add, rename, hide/restore, remove all work).
-6. Before real use: replace the pincode passwords (`scripts/set-passwords.mjs --generate credentials-new.csv`), remove dummy/test data, check git history for any committed .env, move Supabase/Vercel/GitHub ownership from the personal account to the organisation, stop the 7-day Supabase pause (a keep-alive or the Pro plan), and plan the Next.js 15 upgrade (remaining advisories need it; none affect features this app uses).
+6. Before real use: replace the pincode passwords (`scripts/set-passwords.mjs --generate credentials-new.csv`), remove dummy/test data, check git history for any committed .env, move Supabase/Vercel/GitHub/Cloudinary ownership from the personal account to the organisation, and then finish the health check: add GitHub secrets CLOUDINARY_CLOUD_NAME/_API_KEY/_API_SECRET and variable APP_URL, run "Daily Health Check" once by hand, turn on email for failed workflows for the organisation account, and delete Cloudinary's own sample files (~170 MB), and plan the Next.js 15 upgrade (remaining advisories need it; none affect features this app uses).
 7. Pilot with 1-2 Samithis, then roll out.
 8. Later / deferred: separate operator/admin accounts per person, drop the unused `saved_reports` table, move `themeColor` to `viewport`, photo upload phase 2 (offline photos, clean-up of uploads from abandoned forms, periodic photo backup), approval workflow, notifications, Youth wing, Tamil language, multi-district.

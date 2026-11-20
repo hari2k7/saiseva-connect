@@ -11,8 +11,23 @@ export default function GlobalError({
   reset: () => void;
 }) {
   useEffect(() => {
-    // Log the error to an error reporting service if needed
     console.error("Global application error:", error);
+    // Report the crash so the daily health check can email it. Best effort: never blocks the page.
+    try {
+      fetch("/api/client-errors", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: String(error?.message || "Page crashed").slice(0, 1000),
+          digest: error?.digest,
+          stack: String(error?.stack || "").slice(0, 3000),
+          path: window.location.pathname,
+        }),
+        keepalive: true,
+      }).catch(() => undefined);
+    } catch {
+      // ignore
+    }
   }, [error]);
 
   const isNetworkError = 

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireSession } from "@/lib/auth";
 import ActivityDetails, { ActivityDetailsData, ActivityLoadError, loadActivityDetails } from "@/components/ActivityDetails";
+import { logError } from "@/lib/errors";
 
 // A convenor's view of one of their own Samithi's activities (draft or submitted).
 export default async function ConvenorActivityDetailPage({ params }: { params: { id: string } }) {
@@ -21,7 +22,7 @@ export default async function ConvenorActivityDetailPage({ params }: { params: {
     // Only this Samithi's activities: another Samithi's ID is treated as "not found".
     data = await loadActivityDetails(activityId, session.samithi_id);
   } catch (err) {
-    console.error("ConvenorActivityDetailPage error:", err);
+    await logError("ConvenorActivityDetailPage", err);
     return <ActivityLoadError />;
   }
   if (!data) redirect("/activities?error=not_found");

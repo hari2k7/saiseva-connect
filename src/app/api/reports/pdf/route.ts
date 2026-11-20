@@ -6,6 +6,7 @@ import { generateReportAction, exportReportAction, ReportFilters } from '@/app/o
 import { getSession } from '@/lib/auth';
 import { query } from '@/lib/db';
 import { isYMD } from '@/lib/validate';
+import { logError } from "@/lib/errors";
 
 const PDF_MAX_DETAILS = 1000;
 
@@ -113,7 +114,7 @@ export async function POST(request: Request) {
     if (error?.digest?.startsWith('NEXT_REDIRECT')) {
       throw error;
     }
-    console.error("PDF Generation Error:", error);
+    await logError("PDF Generation", error);
     return NextResponse.json({ error: 'Failed to generate PDF' }, { status: 500 });
   }
 }

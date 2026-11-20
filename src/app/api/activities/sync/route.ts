@@ -3,6 +3,7 @@ import { getSession } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { parseActivityInput } from "@/lib/activity-input";
 import { parsePhotoIds, photoFolder, syncActivityPhotos } from "@/lib/photos";
+import { logError } from "@/lib/errors";
 
 // Receives activities that were saved offline on a phone (see src/components/OfflineSync.tsx).
 // Status codes matter to the phone:
@@ -116,7 +117,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, id: activityIdToLog });
   } catch (error: any) {
-    console.error("Sync API error:", error);
+    await logError("Sync API", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }

@@ -11,6 +11,9 @@ import {
 // Runs on the Edge: checks the cookie's signature only (no database here).
 // Pages, actions and API routes then check the account in the database via getSession().
 export async function middleware(request: NextRequest) {
+  // Crash reports may come from the login page, before anyone is logged in.
+  if (request.nextUrl.pathname === "/api/client-errors") return NextResponse.next();
+
   const token = request.cookies.get(SESSION_COOKIE)?.value;
   const claims = await verifySession(token);
 

@@ -193,3 +193,17 @@ CREATE TABLE activity_photos (
 );
 
 CREATE INDEX idx_activity_photos_activity ON activity_photos(activity_id);
+
+-- ---------- App errors (read by the daily health check) ----------
+
+CREATE TABLE app_errors (
+  id          BIGSERIAL PRIMARY KEY,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  source      TEXT NOT NULL,
+  message     TEXT NOT NULL,
+  detail      TEXT,
+  user_id     INTEGER,
+  where_from  TEXT NOT NULL DEFAULT 'server'
+);
+
+CREATE INDEX idx_app_errors_created ON app_errors(created_at);

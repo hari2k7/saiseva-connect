@@ -3,6 +3,7 @@
 import { requireSession } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { deleteFromStorage, inFolder, isRef, photoFolder, signUpload, UploadTicket } from "@/lib/photos";
+import { logError } from "@/lib/errors";
 
 // Which folder this form may upload into: the activity's own folder when editing (draft or submitted), otherwise the
 // new entry's client_ref folder. Returns null if the user may not upload here.
@@ -29,7 +30,7 @@ export async function getPhotoUploadTicketAction(
     return { success: true, ticket: signUpload(folder) };
   } catch (error: any) {
     if (error?.digest?.startsWith("NEXT_REDIRECT")) throw error;
-    console.error("getPhotoUploadTicketAction error:", error);
+    await logError("getPhotoUploadTicketAction", error);
     return { success: false, error: "The photo service is not available right now." };
   }
 }
@@ -49,7 +50,7 @@ export async function discardPendingPhotoAction(
     return { success: true };
   } catch (error: any) {
     if (error?.digest?.startsWith("NEXT_REDIRECT")) throw error;
-    console.error("discardPendingPhotoAction error:", error);
+    await logError("discardPendingPhotoAction", error);
     return { success: false };
   }
 }

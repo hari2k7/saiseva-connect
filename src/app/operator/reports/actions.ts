@@ -3,6 +3,7 @@
 import { requireSession } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { photosForExport } from "@/lib/photos";
+import { logError } from "@/lib/errors";
 
 export type ReportFilters = {
   startDate: string;
@@ -212,7 +213,7 @@ export async function generateReportAction(filters: ReportFilters, page = 1, lim
     if (error?.digest?.startsWith('NEXT_REDIRECT')) {
       throw error;
     }
-    console.error("generateReportAction error:", error);
+    await logError("generateReportAction", error);
     return { success: false, error: "A server error occurred while generating the report." };
   }
 }
@@ -321,6 +322,7 @@ export async function exportReportAction(filters: ReportFilters, maxRows?: numbe
     if (error?.digest?.startsWith('NEXT_REDIRECT')) {
       throw error;
     }
+    await logError("exportReportAction", error);
     throw error;
   }
 }

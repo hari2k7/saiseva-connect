@@ -11,6 +11,7 @@
 //   and records them in activity_photos.
 import { v2 as cloudinary } from "cloudinary";
 import { query } from "./db";
+import { logError } from "./errors";
 
 export const PHOTO_LIMIT = 3;
 const ROOT = "saiseva";
@@ -106,7 +107,7 @@ export async function deleteFromStorage(publicIds: string[]): Promise<void> {
     await cld().api.delete_resources(ids, { type: "authenticated", invalidate: true });
   } catch (e: any) {
     // The database record is what the app shows; a leftover file only costs a little space.
-    console.error("Photo delete in Cloudinary failed:", e?.message || e);
+    void logError("photos: Photo delete in Cloudinary", e);
   }
 }
 
@@ -159,7 +160,7 @@ export async function syncActivityPhotos(opts: {
         found = res.resources ?? [];
       } catch (e: any) {
         problem = "Photos could not be checked with the photo service.";
-        console.error("Cloudinary resources_by_ids failed:", e?.message || e);
+        void logError("photos: Cloudinary resources_by_ids", e);
       }
       const order = opts.wanted;
       for (const r of found) {
@@ -186,7 +187,7 @@ export async function syncActivityPhotos(opts: {
       return opts.wanted.indexOf(id);
     }
   } catch (e: any) {
-    console.error("syncActivityPhotos failed:", e?.message || e);
+    void logError("photos: syncActivityPhotos", e);
     return { linked: 0, problem: "Photos could not be saved." };
   }
 }
@@ -281,10 +282,10 @@ export async function renameActivityPhotos(activityId: number): Promise<void> {
       })
     );
     results.forEach((r) => {
-      if (r.status === "rejected") console.error("Photo rename/tag failed:", r.reason?.message || r.reason?.error?.message || r.reason);
+      if (r.status === "rejected") void logError("photos: Photo rename/tag", r.reason);
     });
   } catch (e: any) {
-    console.error("renameActivityPhotos failed:", e?.message || e);
+    void logError("photos: renameActivityPhotos", e);
   }
 }
 
@@ -299,7 +300,7 @@ export async function photosForActivity(activityId: number): Promise<PhotoView[]
   try {
     return rows.map((r) => ({ publicId: r.public_id, ...photoUrls(r.public_id) }));
   } catch (e: any) {
-    console.error("photoUrls failed:", e?.message || e);
+    void logError("photos: photoUrls", e);
     return [];
   }
 }

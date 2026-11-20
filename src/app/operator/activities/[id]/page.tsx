@@ -1,6 +1,7 @@
 import { requireSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import ActivityDetails, { ActivityDetailsData, ActivityLoadError, loadActivityDetails } from "@/components/ActivityDetails";
+import { logError } from "@/lib/errors";
 
 export default async function ActivityDetailPage({ params }: { params: { id: string } }) {
   const session = await requireSession();
@@ -18,7 +19,7 @@ export default async function ActivityDetailPage({ params }: { params: { id: str
   try {
     data = await loadActivityDetails(activityId, null, { submittedOnly: true });
   } catch (err) {
-    console.error("Operator ActivityDetailPage error:", err);
+    await logError("Operator ActivityDetailPage", err);
     return <ActivityLoadError />;
   }
   if (!data) redirect("/operator/activities?error=not_found");

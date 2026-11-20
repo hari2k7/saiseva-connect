@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { requireSession } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { makePassword } from "@/lib/passwords";
+import { logError } from "@/lib/errors";
 
 // Gives a Samithi account a new random password and signs out every device using the old one.
 // The new password is returned once for the operator to pass on; it is never stored readable.
@@ -42,7 +43,7 @@ export async function resetPasswordAction(userId: number): Promise<
     if (error?.digest?.startsWith("NEXT_REDIRECT")) {
       throw error;
     }
-    console.error("resetPasswordAction error:", error);
+    await logError("resetPasswordAction", error);
     return { success: false, error: "A server error occurred. Please try again." };
   }
 }

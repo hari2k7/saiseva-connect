@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import ActivityForm from "./ActivityForm";
 import { photosForActivity, PhotoView } from "@/lib/photos";
+import { logError } from "@/lib/errors";
 
 export default async function NewActivityPage({
   searchParams,
@@ -66,7 +67,7 @@ export default async function NewActivityPage({
     if (error?.digest?.startsWith('NEXT_REDIRECT')) {
       throw error;
     }
-    console.error("NewActivityPage error:", error);
+    await logError("NewActivityPage", error);
     return (
       <div className="max-w-4xl mx-auto p-4 py-8">
         <div className="bg-white p-8 rounded-lg shadow-sm border border-gray-200 text-center">
