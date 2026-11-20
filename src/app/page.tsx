@@ -63,7 +63,7 @@ export default async function LoginPage({
 
         {searchParams.error === "invalid" && (
           <div className="bg-red-50 text-red-700 p-3 rounded-md mb-4 text-sm border border-red-200" role="alert">
-            Wrong password{failedAccount ? ` for ${failedAccount.label}` : ""}. Please check with the District Operator.
+            Wrong password. Please try again.
           </div>
         )}
         {(searchParams.error === "server" || loadFailed) && (
