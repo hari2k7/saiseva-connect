@@ -15,10 +15,33 @@ BACKUP_DATE=$(TZ='Asia/Kolkata' date +%Y-%m-%d)
 DUMP_FILE="${BACKUP_DIR}/saiseva-backup-${BACKUP_DATE}.sql.gz"
 ENCRYPTED_FILE="${BACKUP_DIR}/saiseva-backup-${BACKUP_DATE}.sql.gz.gpg"
 
+# pg_dump splits the address at the FIRST "@", so a password containing "@" (or ":", "/", "#", "?")
+# breaks it. encode_db_url re-encodes the password part (everything between "user:" and the LAST
+# "@"), whether or not the secret already encodes it. Pure bash, no extra tools.
+encode_db_url() {
+  local LC_ALL=C url="$1" re='^(postgres(ql)?://)([^:/@]+):(.*)@([^@]+)$'
+  if [[ "$url" =~ $re ]]; then
+    local scheme="${BASH_REMATCH[1]}" user="${BASH_REMATCH[3]}" pw="${BASH_REMATCH[4]}" rest="${BASH_REMATCH[5]}"
+    pw="$(printf '%b' "${pw//%/\\x}")"          # undo any existing %XX encoding first
+    local enc="" c i
+    for (( i = 0; i < ${#pw}; i++ )); do
+      c="${pw:i:1}"
+      case "$c" in
+        [a-zA-Z0-9.~_-]) enc+="$c" ;;
+        *) enc+="$(printf '%%%02X' "'$c")" ;;
+      esac
+    done
+    url="${scheme}${user}:${enc}@${rest}"
+  fi
+  printf '%s' "$url"
+}
+DB_URL="$(encode_db_url "$(printf '%s' "$DATABASE_URL" | tr -d '\r' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')")"
+echo "::add-mask::${DB_URL}"
+
 PG_DUMP="/usr/lib/postgresql/${PG_MAJOR_VERSION}/bin/pg_dump"
 "$PG_DUMP" --version
 echo "Running pg_dump for public schema..."
-"$PG_DUMP" "$DATABASE_URL" --schema=public --no-owner --no-privileges | gzip > "$DUMP_FILE"
+"$PG_DUMP" "$DB_URL" --schema=public --no-owner --no-privileges | gzip > "$DUMP_FILE"
 
 FILESIZE=$(stat -c%s "$DUMP_FILE")
 echo "Compressed dump size: $FILESIZE bytes"
