@@ -4,14 +4,14 @@ import { requireSession } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { deleteFromStorage, inFolder, isRef, photoFolder, signUpload, UploadTicket } from "@/lib/photos";
 
-// Which folder this form may upload into: the draft's own folder when editing, otherwise the
+// Which folder this form may upload into: the activity's own folder when editing (draft or submitted), otherwise the
 // new entry's client_ref folder. Returns null if the user may not upload here.
 async function folderFor(ref: string | null, editId: number | null): Promise<string | null> {
   const session = await requireSession();
   if (session.role !== "convenor" || !session.samithi_id) return null;
   if (editId) {
     const rows = await query(
-      `SELECT 1 FROM activities WHERE id = $1 AND samithi_id = $2 AND status = 'draft'`,
+      `SELECT 1 FROM activities WHERE id = $1 AND samithi_id = $2`,
       [editId, session.samithi_id]
     );
     return rows.length ? photoFolder(session.samithi_id, `act-${editId}`) : null;

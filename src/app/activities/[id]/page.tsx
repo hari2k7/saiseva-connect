@@ -26,15 +26,14 @@ export default async function ConvenorActivityDetailPage({ params }: { params: {
   }
   if (!data) redirect("/activities?error=not_found");
 
-  const editButton =
-    data.activity.status === "draft" ? (
-      <Link
-        href={`/activities/new?edit=${activityId}`}
-        className="px-4 py-2 text-sm font-medium rounded-md text-white bg-orange-500 hover:bg-orange-600"
-      >
-        Edit Draft
-      </Link>
-    ) : undefined;
+  const editButton = (
+    <Link
+      href={`/activities/new?edit=${activityId}`}
+      className="px-4 py-2 text-sm font-medium rounded-md text-white bg-orange-500 hover:bg-orange-600"
+    >
+      {data.activity.status === "draft" ? "Edit Draft" : "Edit"}
+    </Link>
+  );
 
   return <ActivityDetails data={data} backHref="/activities" backLabel="Back to Activity History" headerAction={editButton} />;
 }

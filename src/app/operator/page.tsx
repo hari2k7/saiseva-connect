@@ -1,6 +1,8 @@
 import { query } from "@/lib/db";
 import WingChart from "./WingChart";
 import { FIELD_LABELS } from "@/lib/labels";
+import { todayIST } from "@/lib/validate";
+import { fyLabel, fyRange, fyStartYear, FyPeriod } from "@/lib/fiscal";
 
 export default async function OperatorPage() {
   // 1. Total Samithis
@@ -9,15 +11,26 @@ export default async function OperatorPage() {
 
   // 2. Activity Counts (All-time, Month, Quarter, Year)
   // Only submitted activities? The spec doesn't specify, but usually we only count 'submitted' activities.
-  const activitiesResult = await query(`
-    SELECT 
-      COUNT(*) as all_time,
-      COUNT(*) FILTER (WHERE date_trunc('month', activity_date) = date_trunc('month', CURRENT_DATE)) as this_month,
-      COUNT(*) FILTER (WHERE date_trunc('quarter', activity_date) = date_trunc('quarter', CURRENT_DATE)) as this_quarter,
-      COUNT(*) FILTER (WHERE date_trunc('year', activity_date) = date_trunc('year', CURRENT_DATE)) as this_year
-    FROM activities
-    WHERE status = 'submitted'
-  `);
+  // Periods use India's date and the Organisation year (April to March), not the server's
+  // UTC date or the calendar year. FY quarters: Q1 Apr-Jun, Q2 Jul-Sep, Q3 Oct-Dec, Q4 Jan-Mar.
+  const today = todayIST();
+  const fy = fyStartYear(today);
+  const month = today.slice(0, 7);
+  const quarter = (["Q1", "Q2", "Q3", "Q4"] as FyPeriod[])
+    .map((q) => fyRange(fy, q, today))
+    .find((r) => r.start <= today && today <= r.end)!;
+  const year = fyRange(fy, "FY", today);
+  const activitiesResult = await query(
+    `SELECT
+       COUNT(*) as all_time,
+       COUNT(*) FILTER (WHERE to_char(activity_date, 'YYYY-MM') = $1) as this_month,
+       COUNT(*) FILTER (WHERE activity_date BETWEEN $2::date AND $3::date) as this_quarter,
+       COUNT(*) FILTER (WHERE activity_date BETWEEN $4::date AND $5::date) as this_year
+     FROM activities
+     WHERE status = 'submitted'`,
+    [month, quarter.start, quarter.end, year.start, year.end]
+  );
+  const fyName = fyLabel(fy);
   
   const stats = activitiesResult[0] || { all_time: 0, this_month: 0, this_quarter: 0, this_year: 0 };
 
@@ -93,7 +106,7 @@ export default async function OperatorPage() {
             <span className="text-xl font-medium text-gray-900">{stats.this_quarter}</span>
           </div>
           <div className="flex justify-between items-center">
-            <span className="text-gray-600">This Year</span>
+            <span className="text-gray-600">This Year <span className="text-xs text-gray-400">({fyName})</span></span>
             <span className="text-xl font-medium text-gray-900">{stats.this_year}</span>
           </div>
           <div className="flex justify-between items-center pt-4 border-t border-gray-100">

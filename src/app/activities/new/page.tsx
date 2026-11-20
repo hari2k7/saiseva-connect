@@ -42,11 +42,24 @@ export default async function NewActivityPage({
         if (activity.samithi_id !== session.samithi_id) {
           redirect("/activities?error=unauthorized");
         }
-        if (activity.status !== "draft") {
-          redirect("/activities?error=not_a_draft");
-        }
+        // Drafts and submitted activities can both be edited by their own Samithi
+        // (changes to a submitted one are recorded in its history).
         initialData = activity;
         initialPhotos = await photosForActivity(activity.id);
+
+        // If the admin has since hidden this activity's category, type or a field it has a value in,
+        // still offer them here, so saving the edit doesn't silently drop anything.
+        const extraCats = await query(
+          `SELECT id, name, wing_id FROM categories WHERE id = $1 AND NOT is_active`, [activity.category_id]);
+        const extraTypes = await query(
+          `SELECT id, name, category_id FROM activity_types WHERE id = $1 AND NOT is_active`, [activity.activity_type_id]);
+        const usedKeys = Object.keys(activity.custom_fields || {});
+        const extraFields = usedKeys.length
+          ? await query(`SELECT * FROM field_definitions WHERE NOT is_active AND field_key = ANY($1)`, [usedKeys])
+          : [];
+        categories = [...(categories as any[]), ...extraCats];
+        activityTypes = [...(activityTypes as any[]), ...extraTypes];
+        fieldDefinitions = [...fieldDefinitions, ...extraFields];
       }
     }
   } catch (error: any) {
@@ -80,8 +93,13 @@ export default async function NewActivityPage({
         </Link>
       </div>
       <h1 className="text-2xl font-bold text-maroon mb-6">
-        {searchParams.edit ? "Edit Draft Activity" : "New Activity"}
+        {!initialData ? "New Activity" : initialData.status === "submitted" ? "Edit Submitted Activity" : "Edit Draft Activity"}
       </h1>
+      {initialData?.status === "submitted" && (
+        <div className="mb-4 p-4 text-sm text-blue-900 rounded-lg bg-blue-50 border border-blue-200">
+          This activity is already submitted. Your changes are saved straight away and recorded in its history.
+        </div>
+      )}
       
       {searchParams.error === "future_date" && (
         <div className="mb-4 p-4 text-sm text-red-800 rounded-lg bg-red-50" role="alert">

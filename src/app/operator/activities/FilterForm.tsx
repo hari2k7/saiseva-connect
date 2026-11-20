@@ -94,7 +94,6 @@ export default function FilterForm({
   // Initialize state from URL params
   const [startDate, setStartDate] = useState(searchParams.get("start_date") || "");
   const [endDate, setEndDate] = useState(searchParams.get("end_date") || "");
-  const [status, setStatus] = useState(searchParams.get("status") || "");
   
   // Parse multi-selects (URL might have wing=1&wing=2, so use getAll)
   const [selectedWings, setSelectedWings] = useState<string[]>(searchParams.getAll("wing"));
@@ -108,7 +107,6 @@ export default function FilterForm({
 
     if (startDate) params.set("start_date", startDate);
     if (endDate) params.set("end_date", endDate);
-    if (status) params.set("status", status);
 
     selectedWings.forEach((v) => params.append("wing", v));
     selectedCategories.forEach((v) => params.append("category", v));
@@ -124,7 +122,6 @@ export default function FilterForm({
   const handleClear = () => {
     setStartDate("");
     setEndDate("");
-    setStatus("");
     setSelectedWings([]);
     setSelectedCategories([]);
     setSelectedActivityTypes([]);
@@ -154,20 +151,6 @@ export default function FilterForm({
             onChange={(e) => setEndDate(e.target.value)}
             className="w-full border-gray-300 rounded-md shadow-sm text-sm p-2 border"
           />
-        </div>
-
-        {/* Status */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
-          <select
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-            className="w-full border-gray-300 rounded-md shadow-sm text-sm p-2 border bg-white"
-          >
-            <option value="">All Statuses</option>
-            <option value="submitted">Submitted</option>
-            <option value="draft">Draft</option>
-          </select>
         </div>
 
         {/* Samithi */}

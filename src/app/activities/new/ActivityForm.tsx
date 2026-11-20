@@ -36,10 +36,27 @@ type ActivityFormProps = {
   initialPhotos?: { publicId: string; thumb: string }[];
 };
 
-function SubmitButtons({ isEditing, photosBusy }: { isEditing: boolean; photosBusy: boolean }) {
+function SubmitButtons({ isEditing, isSubmitted, photosBusy }: { isEditing: boolean; isSubmitted: boolean; photosBusy: boolean }) {
   const { pending } = useFormStatus();
   // While a photo is still uploading, saving would leave it out.
   const blocked = pending || photosBusy;
+
+  // A submitted activity stays submitted: one button, no "Save Draft".
+  if (isSubmitted) {
+    return (
+      <div className="flex justify-end">
+        <button
+          type="submit"
+          name="action_status"
+          value="submitted"
+          disabled={blocked}
+          className="px-6 py-2 bg-maroon text-white rounded hover:bg-red-900 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {pending ? "Saving..." : photosBusy ? "Uploading photos..." : "Save Changes"}
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="flex justify-end space-x-4">
@@ -350,7 +367,7 @@ export default function ActivityForm({ taxonomy, initialData, samithiId, initial
         />
       </div>
 
-      <SubmitButtons isEditing={!!initialData?.id} photosBusy={photosBusy} />
+      <SubmitButtons isEditing={!!initialData?.id} isSubmitted={initialData?.status === "submitted"} photosBusy={photosBusy} />
     </form>
   );
 }

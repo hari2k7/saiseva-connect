@@ -19,6 +19,12 @@
 
 - Photo upload (2026-11-19): Cloudinary free plan (no card), up to 3 photos per activity, compressed on the phone (~85 KB each), private with signed links; add/remove on new activities and drafts, shown on the operator activity page, counted in Excel, deleted with a deleted draft. Migration 2026-11-24 run on live. Tested: 17/17 photo checks with real uploads. Decided: no photos in the Official PDF for now. Excel export lists each photo's URL (clickable) in Photo 1-3 columns, no images inside the file (decided), and real dates; xlsx replaced by exceljs (removes its unfixed advisory; exceljs pulls in an old uuid with a moderate advisory that does not apply to how it is used). Tested 11/11. Convenors see full details incl. photos at /activities/[id] (13/13 checks). Photos get readable names on save (saiseva/Pollachi/2026-11/2026-11-08_Eye-Camp_A76_1) with Cloudinary search tags; the one existing photo (A98) was renamed. Not yet: offline photos, clean-up of photos from abandoned forms, photo backup.
 
+- Organisation year April-March (2026-11-20): Report Builder buttons for the current year (Full Year, H1, H2, Q1-Q4, Year to date) plus Last Year; no year dropdown (decided); operator dashboard This Quarter / This Year use the FY and IST date. Tested 13/13.
+
+- Drafts hidden from operators everywhere (list, crafted URLs, detail pages); operator Activities tab shows Submitted By instead of Status. Convenor Activity History has a Filters button (dates, status, wings, categories, types; tested 17/17). Tested 15/15 (2026-11-20).
+
+- Convenors can correct submitted activities; each change is recorded field by field (old -> new) and shown in the activity history to operators and convenors. Tested 12/12 (2026-11-20).
+
 ## To-do (priority order)
 0. Deploy checklist for this release: (a) Vercel: confirm Functions region is Mumbai (bom1) after deploy; (b) Vercel DATABASE_URL -> Supabase transaction pooler (port 6543), keep 5432 in the GitHub backup secret; (c) SESSION_SECRET set in Vercel; (d) after deploy, open the app once online on each phone so the offline form is saved.
 1. Finish real login go-live: SESSION_SECRET in Vercel, deploy, test each role on the live site in incognito. Then delete credentials.csv.

@@ -4,13 +4,15 @@ import { query } from "@/lib/db";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import DeleteButton from "./DeleteButton";
+import ActivityFilters from "./ActivityFilters";
+import { isYMD } from "@/lib/validate";
 
 const PAGE_SIZE = 50;
 
 export default async function ActivitiesPage({
   searchParams,
 }: {
-  searchParams: { error?: string; page?: string };
+  searchParams: { [key: string]: string | string[] | undefined };
 }) {
   const session = await requireSession();
 
@@ -18,13 +20,67 @@ export default async function ActivitiesPage({
     redirect("/");
   }
 
-  const rawPage = Number(searchParams.page);
+  // Filters from the address; anything malformed is ignored.
+  const one = (k: string) => (typeof searchParams[k] === "string" ? (searchParams[k] as string) : "");
+  const many = (k: string) => {
+    const v = searchParams[k];
+    return (Array.isArray(v) ? v : v ? [v] : [])
+      .map(Number)
+      .filter((n) => Number.isInteger(n) && n > 0 && n < 2_147_483_647)
+      .slice(0, 200);
+  };
+  const rawPage = Number(one("page"));
   const page = Number.isInteger(rawPage) && rawPage >= 1 && rawPage <= 100_000 ? rawPage : 1;
+  const status = one("status") === "draft" || one("status") === "submitted" ? (one("status") as "draft" | "submitted") : "";
+  const start = isYMD(one("start")) ? one("start") : "";
+  const end = isYMD(one("end")) ? one("end") : "";
+  const wingIds = many("wing"), categoryIds = many("category"), typeIds = many("type");
+  const filtered = !!(status || start || end || wingIds.length || categoryIds.length || typeIds.length);
 
-  const countRes = await query(`SELECT COUNT(*)::int AS n FROM activities WHERE samithi_id = $1`, [session.samithi_id]);
+  const where = ["a.samithi_id = $1"];
+  const params: any[] = [session.samithi_id];
+  const add = (sql: string, value: unknown) => { params.push(value); where.push(sql.replace("?", `$${params.length}`)); };
+  if (status) add("a.status::text = ?", status);
+  if (start) add("a.activity_date >= ?::date", start);
+  if (end) add("a.activity_date <= ?::date", end);
+  if (wingIds.length) add("a.wing_id = ANY(?)", wingIds);
+  if (categoryIds.length) add("a.category_id = ANY(?)", categoryIds);
+  if (typeIds.length) add("a.activity_type_id = ANY(?)", typeIds);
+  const whereSql = where.join(" AND ");
+
+  const countRes = await query(`SELECT COUNT(*)::int AS n FROM activities a WHERE ${whereSql}`, params);
   const total: number = countRes[0]?.n ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const pageLink = (p: number) => {
+    const qs = new URLSearchParams();
+    if (start) qs.set("start", start);
+    if (end) qs.set("end", end);
+    if (status) qs.set("status", status);
+    wingIds.forEach((v) => qs.append("wing", String(v)));
+    categoryIds.forEach((v) => qs.append("category", String(v)));
+    typeIds.forEach((v) => qs.append("type", String(v)));
+    qs.set("page", String(p));
+    return `/activities?${qs.toString()}`;
+  };
 
+  // Filter choices: current taxonomy, plus anything this Samithi used before (so old activities can be found).
+  const [wings, categories, activityTypes] = await Promise.all([
+    query(`SELECT id, name FROM wings WHERE is_active ORDER BY sort_order, name`),
+    query(
+      `SELECT c.id, c.name, c.wing_id FROM categories c
+        WHERE c.is_active OR EXISTS (SELECT 1 FROM activities a WHERE a.category_id = c.id AND a.samithi_id = $1)
+        ORDER BY c.sort_order, c.name`,
+      [session.samithi_id]
+    ),
+    query(
+      `SELECT t.id, t.name, t.category_id FROM activity_types t
+        WHERE t.is_active OR EXISTS (SELECT 1 FROM activities a WHERE a.activity_type_id = t.id AND a.samithi_id = $1)
+        ORDER BY t.sort_order, t.name`,
+      [session.samithi_id]
+    ),
+  ]);
+
+  const limitIdx = params.length + 1;
   const activities = await query(
     `SELECT 
        a.id, a.status, a.activity_date, a.location_name,
@@ -37,10 +93,10 @@ export default async function ActivitiesPage({
      JOIN categories c ON a.category_id = c.id
      JOIN activity_types t ON a.activity_type_id = t.id
      JOIN users u ON a.submitted_by = u.id
-     WHERE a.samithi_id = $1
+     WHERE ${whereSql}
      ORDER BY a.activity_date DESC NULLS LAST, a.submitted_at DESC NULLS LAST, a.id DESC
-     LIMIT $2 OFFSET $3`,
-    [session.samithi_id, PAGE_SIZE, (page - 1) * PAGE_SIZE]
+     LIMIT $${limitIdx} OFFSET $${limitIdx + 1}`,
+    [...params, PAGE_SIZE, (page - 1) * PAGE_SIZE]
   );
 
   return (
@@ -63,6 +119,26 @@ export default async function ActivitiesPage({
         </Link>
       </div>
 
+      <ActivityFilters
+        initial={{
+          start,
+          end,
+          status,
+          wings: wingIds.map(String),
+          categories: categoryIds.map(String),
+          types: typeIds.map(String),
+        }}
+        wings={wings}
+        categories={categories}
+        activityTypes={activityTypes}
+      />
+      {filtered && (
+        <p className="text-sm text-gray-600 mb-3">
+          {total} {total === 1 ? "activity matches" : "activities match"} your filters.{" "}
+          <Link href="/activities" className="text-maroon hover:underline">Show all</Link>
+        </p>
+      )}
+
       {searchParams.error === "not_found" && (
         <div className="mb-4 p-4 text-sm text-red-800 rounded-lg bg-red-50" role="alert">
           Activity not found.
@@ -82,7 +158,7 @@ export default async function ActivitiesPage({
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
         {activities.length === 0 ? (
           <div className="p-8 text-center text-gray-500">
-            No activities found for your Samithi.
+            {filtered ? "No activities match these filters." : "No activities found for your Samithi."}
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -127,15 +203,11 @@ export default async function ActivitiesPage({
                       <Link href={`/activities/${activity.id}`} className="text-blue-600 hover:text-blue-900">
                         View
                       </Link>
-                      {activity.status === "draft" ? (
-                        <>
-                          <Link href={`/activities/new?edit=${activity.id}`} className="text-orange-600 hover:text-orange-900">
-                            Edit Draft
-                          </Link>
-                          <DeleteButton id={activity.id} />
-                        </>
-                      ) : null}
-                      {/* Only Drafts can be deleted. Submitted activities need a retraction/correction workflow later. */}
+                      <Link href={`/activities/new?edit=${activity.id}`} className="text-orange-600 hover:text-orange-900">
+                        {activity.status === "draft" ? "Edit Draft" : "Edit"}
+                      </Link>
+                      {/* Only drafts can be deleted; submitted activities can be corrected (changes are recorded). */}
+                      {activity.status === "draft" ? <DeleteButton id={activity.id} /> : null}
                     </td>
                   </tr>
                 ))}
@@ -148,13 +220,13 @@ export default async function ActivitiesPage({
       {totalPages > 1 && (
         <div className="flex items-center justify-between mt-4 text-sm">
           {page > 1 ? (
-            <Link href={`/activities?page=${page - 1}`} className="px-4 py-2 border border-gray-300 rounded-md bg-white hover:bg-gray-50">
+            <Link href={pageLink(page - 1)} className="px-4 py-2 border border-gray-300 rounded-md bg-white hover:bg-gray-50">
               &larr; Newer
             </Link>
           ) : <span />}
           <span className="text-gray-500">Page {page} of {totalPages}</span>
           {page < totalPages ? (
-            <Link href={`/activities?page=${page + 1}`} className="px-4 py-2 border border-gray-300 rounded-md bg-white hover:bg-gray-50">
+            <Link href={pageLink(page + 1)} className="px-4 py-2 border border-gray-300 rounded-md bg-white hover:bg-gray-50">
               Older &rarr;
             </Link>
           ) : <span />}

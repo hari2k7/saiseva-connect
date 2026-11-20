@@ -4,6 +4,8 @@ import { useState } from "react";
 import { MultiSelectCheckbox } from "../activities/FilterForm";
 import { generateReportAction, exportReportAction, ReportFilters } from "./actions";
 import ReportView from "./ReportView";
+import { fyLabel, fyRange, fyStartYear, FyPeriod, PERIOD_LABELS } from "@/lib/fiscal";
+import { formatDate } from "@/lib/format";
 
 type ReportBuilderClientProps = {
   wings: any[];
@@ -67,41 +69,18 @@ export default function ReportBuilderClient({
     }
   };
 
-  const setShortcuts = (type: string) => {
-    const today = new Date();
-    let start = new Date();
-    let end = new Date();
+  // Organisation year: 1 April to 31 March (see src/lib/fiscal.ts).
+  const todayIST = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  // The buttons are for the current year; "Last Year" is the whole previous year.
+  // Other years: type the dates.
+  const currentFy = fyStartYear(todayIST);
+  const [activePeriod, setActivePeriod] = useState<FyPeriod | "LAST_FY" | null>(null);
 
-    if (type === "Q1") {
-      start = new Date(today.getFullYear(), 0, 1);
-      end = new Date(today.getFullYear(), 3, 0);
-    } else if (type === "Q2") {
-      start = new Date(today.getFullYear(), 3, 1);
-      end = new Date(today.getFullYear(), 6, 0);
-    } else if (type === "Q3") {
-      start = new Date(today.getFullYear(), 6, 1);
-      end = new Date(today.getFullYear(), 9, 0);
-    } else if (type === "Q4") {
-      start = new Date(today.getFullYear(), 9, 1);
-      end = new Date(today.getFullYear(), 12, 0);
-    } else if (type === "H1") {
-      start = new Date(today.getFullYear(), 0, 1);
-      end = new Date(today.getFullYear(), 6, 0);
-    } else if (type === "H2") {
-      start = new Date(today.getFullYear(), 6, 1);
-      end = new Date(today.getFullYear(), 12, 0);
-    } else if (type === "YTD") {
-      start = new Date(today.getFullYear(), 0, 1);
-      end = today;
-    } else if (type === "LAST_YEAR") {
-      start = new Date(today.getFullYear() - 1, 0, 1);
-      end = new Date(today.getFullYear() - 1, 12, 0);
-    }
-
-    // Format YYYY-MM-DD
-    const tzoffset = start.getTimezoneOffset() * 60000;
-    setStartDate(new Date(start.getTime() - tzoffset).toISOString().split('T')[0]);
-    setEndDate(new Date(end.getTime() - tzoffset).toISOString().split('T')[0]);
+  const applyPeriod = (period: FyPeriod | "LAST_FY") => {
+    const r = period === "LAST_FY" ? fyRange(currentFy - 1, "FY", todayIST) : fyRange(currentFy, period, todayIST);
+    setStartDate(r.start);
+    setEndDate(r.end);
+    setActivePeriod(period);
   };
 
   const [isExporting, setIsExporting] = useState(false);
@@ -194,26 +173,55 @@ export default function ReportBuilderClient({
         
         {/* Date Scope & Shortcuts */}
         <div>
-          <div className="flex justify-between items-end mb-2">
-            <h3 className="text-lg font-medium text-gray-900">Date Scope</h3>
-            <div className="flex flex-wrap gap-2 text-xs">
-              <button type="button" onClick={() => setShortcuts('Q1')} className="px-2 py-1 bg-gray-100 hover:bg-gray-200 rounded">Q1</button>
-              <button type="button" onClick={() => setShortcuts('Q2')} className="px-2 py-1 bg-gray-100 hover:bg-gray-200 rounded">Q2</button>
-              <button type="button" onClick={() => setShortcuts('Q3')} className="px-2 py-1 bg-gray-100 hover:bg-gray-200 rounded">Q3</button>
-              <button type="button" onClick={() => setShortcuts('Q4')} className="px-2 py-1 bg-gray-100 hover:bg-gray-200 rounded">Q4</button>
-              <button type="button" onClick={() => setShortcuts('H1')} className="px-2 py-1 bg-gray-100 hover:bg-gray-200 rounded">H1</button>
-              <button type="button" onClick={() => setShortcuts('H2')} className="px-2 py-1 bg-gray-100 hover:bg-gray-200 rounded">H2</button>
-              <button type="button" onClick={() => setShortcuts('YTD')} className="px-2 py-1 bg-gray-100 hover:bg-gray-200 rounded">YTD</button>
-              <button type="button" onClick={() => setShortcuts('LAST_YEAR')} className="px-2 py-1 bg-gray-100 hover:bg-gray-200 rounded">Last Year</button>
-            </div>
+          <h3 className="text-lg font-medium text-gray-900 mb-2">Date Scope</h3>
+
+          {/* Organisation year: April to March */}
+          <div className="flex flex-wrap items-center gap-2 mb-3 text-xs">
+            <span className="text-sm font-medium text-gray-700">{fyLabel(currentFy)}:</span>
+            {(["FY", "H1", "H2", "Q1", "Q2", "Q3", "Q4"] as FyPeriod[]).map((p) => (
+              <button
+                key={p}
+                type="button"
+                onClick={() => applyPeriod(p)}
+                aria-pressed={activePeriod === p}
+                className={`px-2 py-1 rounded ${activePeriod === p ? "bg-maroon text-white" : "bg-gray-100 hover:bg-gray-200"}`}
+              >
+                {PERIOD_LABELS[p]}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => applyPeriod("YTD")}
+              aria-pressed={activePeriod === "YTD"}
+              className={`px-2 py-1 rounded ${activePeriod === "YTD" ? "bg-maroon text-white" : "bg-gray-100 hover:bg-gray-200"}`}
+            >
+              {PERIOD_LABELS.YTD}
+            </button>
+            <button
+              type="button"
+              onClick={() => applyPeriod("LAST_FY")}
+              aria-pressed={activePeriod === "LAST_FY"}
+              className={`px-2 py-1 rounded ${activePeriod === "LAST_FY" ? "bg-maroon text-white" : "bg-gray-100 hover:bg-gray-200"}`}
+            >
+              Last Year ({fyLabel(currentFy - 1)})
+            </button>
           </div>
+          {activePeriod && startDate && endDate && (
+            <p className="text-xs text-gray-600 mb-3">
+              {activePeriod === "LAST_FY"
+                ? `Last Year, ${fyLabel(currentFy - 1)}`
+                : `${PERIOD_LABELS[activePeriod].replace(/ \(.*\)$/, "")}, ${fyLabel(currentFy)}`}
+              : {formatDate(startDate)} to {formatDate(endDate)}
+            </p>
+          )}
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Start Date</label>
               <input
                 type="date"
                 value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
+                onChange={(e) => { setStartDate(e.target.value); setActivePeriod(null); }}
                 className="w-full border-gray-300 rounded-md shadow-sm text-sm p-2 border"
               />
             </div>
@@ -222,7 +230,7 @@ export default function ReportBuilderClient({
               <input
                 type="date"
                 value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
+                onChange={(e) => { setEndDate(e.target.value); setActivePeriod(null); }}
                 className="w-full border-gray-300 rounded-md shadow-sm text-sm p-2 border"
               />
             </div>

@@ -16,7 +16,7 @@ export default async function ActivityDetailPage({ params }: { params: { id: str
 
   let data: ActivityDetailsData | null;
   try {
-    data = await loadActivityDetails(activityId, null);
+    data = await loadActivityDetails(activityId, null, { submittedOnly: true });
   } catch (err) {
     console.error("Operator ActivityDetailPage error:", err);
     return <ActivityLoadError />;

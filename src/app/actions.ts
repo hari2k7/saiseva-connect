@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { login, logout, requireSession } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { parseActivityInput } from "@/lib/activity-input";
+import { ActivitySnapshot, diffSnapshots, loadSnapshot } from "@/lib/activity-changes";
 import { deleteFromStorage, isRef, parsePhotoIds, photoFolder, syncActivityPhotos } from "@/lib/photos";
 import { revalidatePath } from "next/cache";
 
@@ -66,35 +67,57 @@ export async function saveActivityAction(status: "draft" | "submitted", formData
     ];
 
     let activityIdToLog = id;
+    let editedSubmitted: { before: ActivitySnapshot; photosBefore: number } | null = null;
 
     if (id) {
-      // Update existing draft
-      const res = await query(`SELECT samithi_id, status FROM activities WHERE id = $1`, [id]);
-      if (res.length === 0) {
+      // Update an existing activity of this Samithi: a draft, or a submitted one being corrected.
+      const before = await loadSnapshot(id);
+      if (!before) {
         redirect("/activities?error=not_found");
       }
-      const existing = res[0];
-      if (existing.samithi_id !== session.samithi_id) {
+      if (before.samithi_id !== session.samithi_id) {
         redirect("/activities?error=unauthorized");
       }
-      if (existing.status !== "draft") {
-        redirect("/activities?error=not_a_draft");
-      }
 
-      // Re-check owner and draft status in the UPDATE itself, so a double tap or a
-      // second tab can't change an activity that was submitted a moment ago.
-      const updated = await query(
-        `UPDATE activities SET
-           wing_id = $1, category_id = $2, activity_type_id = $3, status = $4,
-           activity_date = $5, activity_time = $6, location_name = $7, location_map_link = $8,
-           male_participants = $9, female_participants = $10, children_participants = $11,
-           male_sevadals = $12, female_sevadals = $13, remarks = $14, submitted_at = $15, custom_fields = $16,
-           submitted_by_name = (SELECT name FROM users WHERE id = $18), updated_at = now()
-         WHERE id = $17 AND samithi_id = $19 AND status = 'draft'
-         RETURNING id`,
-        [...fields, id, session.id, session.samithi_id]
-      );
-      if (updated.length === 0) redirect("/activities?error=not_a_draft");
+      if (before.status === "submitted") {
+        // Correcting a submitted activity: it stays submitted (never back to a hidden draft),
+        // keeps its original submission time and submitter, and every change is recorded.
+        const updated = await query(
+          `UPDATE activities SET
+             wing_id = $1, category_id = $2, activity_type_id = $3,
+             activity_date = $4, activity_time = $5, location_name = $6, location_map_link = $7,
+             male_participants = $8, female_participants = $9, children_participants = $10,
+             male_sevadals = $11, female_sevadals = $12, remarks = $13, custom_fields = $14,
+             updated_at = now()
+           WHERE id = $15 AND samithi_id = $16 AND status = 'submitted'
+           RETURNING id`,
+          [
+            a.wingId, a.categoryId, a.activityTypeId,
+            a.activityDate, a.activityTime, a.locationName, a.locationMapLink,
+            a.maleParticipants, a.femaleParticipants, a.childrenParticipants,
+            a.maleSevadals, a.femaleSevadals, a.remarks, JSON.stringify(a.customFields),
+            id, session.samithi_id,
+          ]
+        );
+        if (updated.length === 0) redirect("/activities?error=not_found");
+        const photoCount = await query(`SELECT COUNT(*)::int AS n FROM activity_photos WHERE activity_id = $1`, [id]);
+        editedSubmitted = { before, photosBefore: photoCount[0]?.n ?? 0 };
+      } else {
+        // Re-check owner and draft status in the UPDATE itself, so a double tap or a
+        // second tab can't change an activity that was submitted a moment ago.
+        const updated = await query(
+          `UPDATE activities SET
+             wing_id = $1, category_id = $2, activity_type_id = $3, status = $4,
+             activity_date = $5, activity_time = $6, location_name = $7, location_map_link = $8,
+             male_participants = $9, female_participants = $10, children_participants = $11,
+             male_sevadals = $12, female_sevadals = $13, remarks = $14, submitted_at = $15, custom_fields = $16,
+             submitted_by_name = (SELECT name FROM users WHERE id = $18), updated_at = now()
+           WHERE id = $17 AND samithi_id = $19 AND status = 'draft'
+           RETURNING id`,
+          [...fields, id, session.id, session.samithi_id]
+        );
+        if (updated.length === 0) redirect("/activities?error=not_found");
+      }
     } else {
       // Insert new activity. client_ref (one random ID per form entry) makes a repeated
       // submit of the same entry a no-op instead of a duplicate.
@@ -138,11 +161,28 @@ export async function saveActivityAction(status: "draft" | "submitted", formData
       });
     }
 
-    await query(
-      `INSERT INTO audit_log (entity_type, entity_id, action, changed_by, changed_by_name)
-       VALUES ('activity', $1, $2, $3, (SELECT name FROM users WHERE id = $3))`,
-      [activityIdToLog, status === "submitted" ? "submitted" : "saved_draft", session.id]
-    );
+    if (editedSubmitted) {
+      // One audit row per changed field ("Location: Town Hall -> Community Hall").
+      const after = await loadSnapshot(activityIdToLog as number);
+      const photoCount = await query(`SELECT COUNT(*)::int AS n FROM activity_photos WHERE activity_id = $1`, [activityIdToLog]);
+      const changes = after ? await diffSnapshots(editedSubmitted.before, after) : [];
+      if (editedSubmitted.photosBefore !== (photoCount[0]?.n ?? 0)) {
+        changes.push({ field: "Photos", from: String(editedSubmitted.photosBefore), to: String(photoCount[0]?.n ?? 0) });
+      }
+      for (const c of changes) {
+        await query(
+          `INSERT INTO audit_log (entity_type, entity_id, action, changed_by, changed_by_name, field_name, old_value, new_value)
+           VALUES ('activity', $1, 'edited', $2, (SELECT name FROM users WHERE id = $2), $3, $4, $5)`,
+          [activityIdToLog, session.id, c.field, c.from, c.to]
+        );
+      }
+    } else {
+      await query(
+        `INSERT INTO audit_log (entity_type, entity_id, action, changed_by, changed_by_name)
+         VALUES ('activity', $1, $2, $3, (SELECT name FROM users WHERE id = $3))`,
+        [activityIdToLog, status === "submitted" ? "submitted" : "saved_draft", session.id]
+      );
+    }
 
   } catch (error: any) {
     if (error?.digest?.startsWith('NEXT_REDIRECT')) {

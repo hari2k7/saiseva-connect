@@ -19,7 +19,6 @@ export default async function OperatorActivitiesPage({
 
   const startDate = isYMD(searchParams.start_date) ? searchParams.start_date : null;
   const endDate = isYMD(searchParams.end_date) ? searchParams.end_date : null;
-  const status = searchParams.status === "draft" || searchParams.status === "submitted" ? searchParams.status : null;
 
   // Multi-selects can be string or string[] in Next.js searchParams
   const getArray = (param: string | string[] | undefined): string[] => {
@@ -36,7 +35,8 @@ export default async function OperatorActivitiesPage({
   const activityTypesIds = ids(searchParams.activity_type);
 
   // Build dynamic SQL query
-  let whereClauses: string[] = ["1=1"];
+  // Operators only ever see submitted activities; drafts belong to the Samithi until submitted.
+  let whereClauses: string[] = ["a.status = 'submitted'"];
   let values: any[] = [];
   let paramIndex = 1;
 
@@ -50,12 +50,6 @@ export default async function OperatorActivitiesPage({
     values.push(endDate);
     paramIndex++;
   }
-  if (status) {
-    whereClauses.push(`a.status = $${paramIndex}`);
-    values.push(status);
-    paramIndex++;
-  }
-  
   if (samithisIds.length > 0) {
     whereClauses.push(`a.samithi_id = ANY($${paramIndex})`);
     values.push(samithisIds);
@@ -152,7 +146,7 @@ export default async function OperatorActivitiesPage({
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Samithi</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Activity</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Wing</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Submitted By</th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
@@ -175,12 +169,8 @@ export default async function OperatorActivitiesPage({
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       {activity.wing_name}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm">
-                      <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                        activity.status === 'submitted' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
-                      }`}>
-                        {activity.status}
-                      </span>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      {activity.submitted_by_name}
                     </td>
                   </tr>
                 ))}

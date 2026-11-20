@@ -15,8 +15,13 @@ export type ActivityDetailsData = {
 };
 
 // samithiId: when given (convenor), only that Samithi's activity is returned.
+// submittedOnly: operators/admins never see drafts (a draft belongs to its Samithi until submitted).
 // Returns null when not found / not allowed; throws on database trouble.
-export async function loadActivityDetails(activityId: number, samithiId: number | null): Promise<ActivityDetailsData | null> {
+export async function loadActivityDetails(
+  activityId: number,
+  samithiId: number | null,
+  opts: { submittedOnly?: boolean } = {}
+): Promise<ActivityDetailsData | null> {
   const res = await query(
     `SELECT
        a.*,
@@ -31,15 +36,16 @@ export async function loadActivityDetails(activityId: number, samithiId: number 
      JOIN categories c ON a.category_id = c.id
      JOIN activity_types t ON a.activity_type_id = t.id
      JOIN users u ON a.submitted_by = u.id
-     WHERE a.id = $1 AND ($2::int IS NULL OR a.samithi_id = $2)`,
-    [activityId, samithiId]
+     WHERE a.id = $1 AND ($2::int IS NULL OR a.samithi_id = $2) AND (NOT $3::boolean OR a.status = 'submitted')`,
+    [activityId, samithiId, !!opts.submittedOnly]
   );
   if (res.length === 0) return null;
   const activity = res[0];
 
   const [auditLogs, fieldDefinitions, photos] = await Promise.all([
     query(
-      `SELECT al.id, al.action, al.created_at, al.changed_by, COALESCE(al.changed_by_name, u.name) AS user_name
+      `SELECT al.id, al.action, al.created_at, al.changed_by, al.field_name, al.old_value, al.new_value,
+              COALESCE(al.changed_by_name, u.name) AS user_name
        FROM audit_log al
        LEFT JOIN users u ON al.changed_by = u.id
        WHERE al.entity_type = 'activity' AND al.entity_id = $1
@@ -262,7 +268,14 @@ export default function ActivityDetails({
                   ) : (
                     auditLogs.map((log: any) => (
                       <tr key={log.id} className="hover:bg-gray-50">
-                        <td className="px-4 py-3 whitespace-nowrap text-gray-900 font-medium">{log.action.replace(/_/g, " ").toUpperCase()}</td>
+                        <td className="px-4 py-3 text-gray-900">
+                          <span className="font-medium">{log.action.replace(/_/g, " ").toUpperCase()}</span>
+                          {log.field_name && (
+                            <div className="text-xs text-gray-600 mt-0.5 break-words">
+                              {log.field_name}: <span className="line-through text-gray-400">{log.old_value}</span> → {log.new_value}
+                            </div>
+                          )}
+                        </td>
                         <td className="px-4 py-3 whitespace-nowrap text-gray-500">{log.user_name || `User ${log.changed_by}`}</td>
                         <td className="px-4 py-3 whitespace-nowrap text-gray-500">{formatDateTime(log.created_at)}</td>
                       </tr>
