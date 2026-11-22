@@ -87,6 +87,20 @@ export async function parseActivityInput(get: (key: string) => unknown, keys: st
   );
   if (ok.length === 0) return { ok: false, error: "The selected category or activity type is not valid. Please choose again." };
 
+  // Keep only extra fields that are defined for this category / activity type (or for all), so a tampered
+  // request can't store made-up keys. Hidden (inactive) fields still count: editing an old activity keeps them.
+  if (Object.keys(customFields).length > 0) {
+    const defined = await query<{ field_key: string }>(
+      `SELECT field_key FROM field_definitions
+        WHERE scope = 'global'
+           OR (scope = 'category' AND category_id = $1)
+           OR (scope = 'activity_type' AND activity_type_id = $2)`,
+      [categoryId, activityTypeId]
+    );
+    const allowed = new Set(defined.map((d) => d.field_key));
+    for (const k of Object.keys(customFields)) if (!allowed.has(k)) delete customFields[k];
+  }
+
   return {
     ok: true,
     value: {
