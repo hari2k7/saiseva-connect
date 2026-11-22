@@ -41,10 +41,14 @@ export async function logoutAction() {
 }
 
 export async function saveActivityAction(status: "draft" | "submitted", formData: FormData) {
+  let listPath = "/activities"; // where to go after saving
   try {
     const session = await requireSession();
 
-    if (session.role !== "convenor" || !session.samithi_id) {
+    // Convenors save for their own Samithi. The operator can also add (submit) a new activity
+    // for any active Samithi, chosen in the form; operators never create drafts or edit here.
+    const isOperator = session.role === "operator";
+    if (!isOperator && (session.role !== "convenor" || !session.samithi_id)) {
       return { success: false, error: "Only Convenors with an assigned Samithi can submit activities" };
     }
 
@@ -52,9 +56,25 @@ export async function saveActivityAction(status: "draft" | "submitted", formData
     const id = rawId ? Number(rawId) : null;
     if (rawId && (!Number.isInteger(id) || (id as number) <= 0)) return { success: false, error: "Invalid activity ID" };
 
+    let samithiId: number;
+    if (isOperator) {
+      if (rawId) return { success: false, error: "Operators can only add new activities. The Samithi can correct its own activities." };
+      if (status !== "submitted") return { success: false, error: "Operators can only submit activities, not save drafts." };
+      const chosen = Number(formData.get("samithi_id"));
+      const valid = Number.isInteger(chosen) && chosen > 0 && chosen <= 2147483647
+        ? await query(`SELECT 1 FROM samithis WHERE id = $1 AND is_active = TRUE`, [chosen])
+        : [];
+      if (valid.length === 0) return { success: false, error: "Please choose the Samithi this activity belongs to." };
+      samithiId = chosen;
+    } else {
+      samithiId = session.samithi_id as number;
+    }
+    const formPath = isOperator ? "/operator/activities/new" : "/activities/new";
+    if (isOperator) listPath = "/operator/activities";
+
     const parsed = await parseActivityInput((k) => formData.get(k), Array.from(formData.keys()));
     if (!parsed.ok) {
-      if (parsed.futureDate) redirect(`/activities/new${id ? `?edit=${id}&` : "?"}error=future_date`);
+      if (parsed.futureDate) redirect(`${formPath}${id ? `?edit=${id}&` : "?"}error=future_date`);
       return { success: false, error: parsed.error };
     }
     const a = parsed.value;
@@ -76,7 +96,7 @@ export async function saveActivityAction(status: "draft" | "submitted", formData
       if (!before) {
         redirect("/activities?error=not_found");
       }
-      if (before.samithi_id !== session.samithi_id) {
+      if (before.samithi_id !== samithiId) {
         redirect("/activities?error=unauthorized");
       }
 
@@ -97,7 +117,7 @@ export async function saveActivityAction(status: "draft" | "submitted", formData
             a.activityDate, a.activityTime, a.locationName, a.locationMapLink,
             a.maleParticipants, a.femaleParticipants, a.childrenParticipants,
             a.maleSevadals, a.femaleSevadals, a.remarks, JSON.stringify(a.customFields),
-            id, session.samithi_id,
+            id, samithiId,
           ]
         );
         if (updated.length === 0) redirect("/activities?error=not_found");
@@ -115,7 +135,7 @@ export async function saveActivityAction(status: "draft" | "submitted", formData
              submitted_by_name = (SELECT name FROM users WHERE id = $18), updated_at = now()
            WHERE id = $17 AND samithi_id = $19 AND status = 'draft'
            RETURNING id`,
-          [...fields, id, session.id, session.samithi_id]
+          [...fields, id, session.id, samithiId]
         );
         if (updated.length === 0) redirect("/activities?error=not_found");
       }
@@ -135,12 +155,12 @@ export async function saveActivityAction(status: "draft" | "submitted", formData
                    (SELECT name FROM users WHERE id = $18), $19)
          ON CONFLICT (client_ref) WHERE client_ref IS NOT NULL DO NOTHING
          RETURNING id`,
-        [...fields, session.samithi_id, session.id, clientRef]
+        [...fields, samithiId, session.id, clientRef]
       );
       if (insertRes.length === 0) {
         // Already saved by an earlier attempt of this same entry.
-        revalidatePath("/activities");
-        redirect("/activities");
+        revalidatePath(listPath);
+        redirect(listPath);
       }
       activityIdToLog = insertRes[0].id;
     }
@@ -150,9 +170,9 @@ export async function saveActivityAction(status: "draft" | "submitted", formData
     if (formData.has("photo_ids")) {
       const rawRef = formData.get("client_ref");
       const uploadFolder = id
-        ? photoFolder(session.samithi_id, `act-${id}`)
+        ? photoFolder(samithiId, `act-${id}`)
         : isRef(rawRef)
-          ? photoFolder(session.samithi_id, rawRef)
+          ? photoFolder(samithiId, rawRef)
           : "";
       await syncActivityPhotos({
         activityId: activityIdToLog as number,
@@ -193,8 +213,8 @@ export async function saveActivityAction(status: "draft" | "submitted", formData
     return { success: false, error: "A server error occurred while saving the activity. Please try again." };
   }
 
-  revalidatePath("/activities");
-  redirect("/activities");
+  revalidatePath(listPath);
+  redirect(listPath);
 }
 
 export async function deleteActivityAction(id: number) {

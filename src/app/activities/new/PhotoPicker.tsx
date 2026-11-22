@@ -49,11 +49,17 @@ export default function PhotoPicker({
   editId,
   getRef,
   onBusyChange,
+  forSamithiId,
+  onCountChange,
 }: {
   initialPhotos: { publicId: string; thumb: string }[];
   editId: number | null;
   getRef: () => string;
   onBusyChange: (busy: boolean) => void;
+  // Operator adding an activity: the Samithi chosen in the form (null until one is chosen).
+  // Left out (undefined) for convenors, whose Samithi comes from their login.
+  forSamithiId?: number | null;
+  onCountChange?: (count: number) => void;
 }) {
   const [items, setItems] = useState<Item[]>(() =>
     initialPhotos.map((p) => ({ key: p.publicId, preview: p.thumb, publicId: p.publicId, status: "done", saved: true }))
@@ -76,11 +82,14 @@ export default function PhotoPicker({
 
   const busy = items.some((i) => i.status === "uploading");
   useEffect(() => onBusyChange(busy), [busy, onBusyChange]);
+  const needsSamithi = forSamithiId === null;
+  // A ticket only allows one Samithi's folder: get a new one if the operator picks another Samithi.
+  useEffect(() => { ticketRef.current = null; }, [forSamithiId]);
 
   const getTicket = async (): Promise<Ticket> => {
     // Cloudinary accepts a signature for about an hour; refresh well before that.
     if (ticketRef.current && Date.now() - ticketRef.current.at < 30 * 60 * 1000) return ticketRef.current.ticket;
-    const res = await getPhotoUploadTicketAction(editId ? null : getRef(), editId);
+    const res = await getPhotoUploadTicketAction(editId ? null : getRef(), editId, forSamithiId);
     if (!res.success) throw new Error(res.error);
     ticketRef.current = { ticket: res.ticket, at: Date.now() };
     return res.ticket;
@@ -137,12 +146,14 @@ export default function PhotoPicker({
     // A photo that was never saved with the activity can be deleted from storage right away.
     // Saved ones are removed when the activity is saved (so Cancel/leaving keeps them).
     if (item.publicId && !item.saved) {
-      discardPendingPhotoAction(item.publicId, editId ? null : getRef(), editId).catch(() => undefined);
+      discardPendingPhotoAction(item.publicId, editId ? null : getRef(), editId, forSamithiId).catch(() => undefined);
     }
   };
 
   const doneIds = items.filter((i) => i.status === "done" && i.publicId).map((i) => i.publicId as string);
   const count = items.filter((i) => i.status !== "error").length;
+  useEffect(() => onCountChange?.(count), [count, onCountChange]);
+  const canAdd = online && !needsSamithi;
 
   return (
     <div>
@@ -177,7 +188,7 @@ export default function PhotoPicker({
         {count < LIMIT && (
           <label
             className={`w-24 h-24 rounded-lg border-2 border-dashed flex flex-col items-center justify-center text-xs text-center ${
-              online ? "border-gray-300 text-gray-600 cursor-pointer hover:border-maroon hover:text-maroon" : "border-gray-200 text-gray-400 cursor-not-allowed"
+              canAdd ? "border-gray-300 text-gray-600 cursor-pointer hover:border-maroon hover:text-maroon" : "border-gray-200 text-gray-400 cursor-not-allowed"
             }`}
           >
             <span className="text-2xl leading-none">+</span>
@@ -188,7 +199,7 @@ export default function PhotoPicker({
               accept="image/*"
               multiple
               className="hidden"
-              disabled={!online}
+              disabled={!canAdd}
               onChange={(e) => onFiles(e.target.files)}
             />
           </label>
@@ -196,7 +207,11 @@ export default function PhotoPicker({
       </div>
 
       <p className="text-xs text-gray-500 mt-2">
-        {online ? `Up to ${LIMIT} photos.` : "Photos can be added when you are online. The activity itself can still be saved offline."}
+        {!online
+          ? "Photos can be added when you are online. The activity itself can still be saved offline."
+          : needsSamithi
+            ? "Choose the Samithi first, then add photos."
+            : `Up to ${LIMIT} photos.`}
       </p>
       {message && <p className="text-xs text-red-700 mt-1">{message}</p>}
     </div>

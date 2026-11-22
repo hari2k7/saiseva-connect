@@ -4,7 +4,7 @@ import CategoriesClient, { CategoryData, WingData } from "./CategoriesClient";
 
 export default async function CategoriesPage() {
   const session = await requireSession();
-  const canEdit = session.role === "admin";
+  const canEdit = session.role === "admin" || session.role === "operator";
 
   const [wings, categories, types, fields] = await Promise.all([
     query(`SELECT id, name FROM wings WHERE is_active = TRUE ORDER BY sort_order, name`),
@@ -66,7 +66,7 @@ export default async function CategoriesPage() {
   return (
     <div>
       {!canEdit && (
-        <p className="text-sm text-gray-500 mb-6">Only the admin can make changes.</p>
+        <p className="text-sm text-gray-500 mb-6">Only the admin or the operator can make changes.</p>
       )}
       <CategoriesClient wings={data} canEdit={canEdit} />
     </div>

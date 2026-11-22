@@ -3,6 +3,7 @@ import { formatDate } from "@/lib/format";
 import Link from "next/link";
 import FilterForm from "./FilterForm";
 import { isYMD } from "@/lib/validate";
+import { getSession } from "@/lib/auth";
 
 const RESULTS_PER_PAGE = 20;
 
@@ -117,11 +118,20 @@ export default async function OperatorActivitiesPage({
   const taxonomy = { wings, categories, activityTypes };
 
   const samithis = await query(`SELECT id, name FROM samithis WHERE is_active = true ORDER BY name`);
+  const session = await getSession();
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex justify-between items-center mb-2">
         <h1 className="text-2xl font-bold text-maroon">Activity Search</h1>
+        {session?.role === "operator" && (
+          <Link
+            href="/operator/activities/new"
+            className="px-4 py-2 bg-maroon text-white rounded-md text-sm font-medium hover:bg-red-900 transition-colors"
+          >
+            + Add Activity
+          </Link>
+        )}
       </div>
 
       <FilterForm taxonomy={taxonomy} samithis={samithis} />

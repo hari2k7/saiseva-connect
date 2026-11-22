@@ -33,6 +33,10 @@
 
 - PRODUCTION backups work (GitHub Actions, daily) and the RESTORE TEST PASSED (2026-11-20): the encrypted backup was downloaded, decrypted with the saved passphrase, restored into a temporary local PostgreSQL 18, and matched live production table by table (row counts, full contents of all setup tables incl. password hashes, 21 indexes, RLS on 12 tables). Production had no activities yet, so repeat the restore test once real activities exist (e.g. after the pilot).
 
+- Full test on the LIVE site (2026-11-20): all functional suites passed against https://ssssocbe.vercel.app (pages/roles/API/PDF, details, drafts, filters, edit, fiscal, Excel, photos, real offline + weak connection, 25 Samithis saving at once), plus traffic: 75 users x 3 min = 6,326 requests, median 0.13 s, 0 errors; 30 s non-stop burst 189 req/s, 0 errors. All test data removed, counters reset (.apitest/live-seed.mjs, live-cleanup.mjs, live-extra.mjs).
+
+- Built and tested on TEST (2026-11-22), not deployed yet: (1) Settings → Logins reset can use a custom password (typed twice, min 6, no leading/trailing space; random stays the default); (2) operator "+ Add Activity" (/operator/activities/new): Samithi dropdown, submit only, online only, photos into that Samithi's folder; (3) the operator can also manage Settings → Categories (same rights as admin). Tests: operator-add 34/34, operator-categories 8/8, and test.mjs 73/73, drafts 15/15, edit-submitted 12/12, photo-e2e 20/20, convenor-detail 13/13 still pass. Deploy: push to origin, check on TEST, then production.
+
 ## To-do (priority order)
 0. Deploy checklist for this release: (a) Vercel: confirm Functions region is Mumbai (bom1) after deploy; (b) Vercel DATABASE_URL -> Supabase transaction pooler (port 6543), keep 5432 in the GitHub backup secret; (c) SESSION_SECRET set in Vercel; (d) after deploy, open the app once online on each phone so the offline form is saved.
 1. Finish real login go-live: SESSION_SECRET in Vercel, deploy, test each role on the live site in incognito. Then delete credentials.csv.

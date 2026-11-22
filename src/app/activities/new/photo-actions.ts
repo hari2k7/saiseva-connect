@@ -6,9 +6,15 @@ import { deleteFromStorage, inFolder, isRef, photoFolder, signUpload, UploadTick
 import { logError } from "@/lib/errors";
 
 // Which folder this form may upload into: the activity's own folder when editing (draft or submitted), otherwise the
-// new entry's client_ref folder. Returns null if the user may not upload here.
-async function folderFor(ref: string | null, editId: number | null): Promise<string | null> {
+// new entry's client_ref folder. The operator adding an activity passes the chosen Samithi (forSamithiId) and can
+// only upload for a new entry. Returns null if the user may not upload here.
+async function folderFor(ref: string | null, editId: number | null, forSamithiId?: number | null): Promise<string | null> {
   const session = await requireSession();
+  if (session.role === "operator") {
+    if (editId || !isRef(ref) || !Number.isInteger(forSamithiId) || (forSamithiId as number) <= 0) return null;
+    const rows = await query(`SELECT 1 FROM samithis WHERE id = $1 AND is_active = TRUE`, [forSamithiId]);
+    return rows.length ? photoFolder(forSamithiId as number, ref as string) : null;
+  }
   if (session.role !== "convenor" || !session.samithi_id) return null;
   if (editId) {
     const rows = await query(
@@ -22,10 +28,11 @@ async function folderFor(ref: string | null, editId: number | null): Promise<str
 
 export async function getPhotoUploadTicketAction(
   ref: string | null,
-  editId: number | null
+  editId: number | null,
+  forSamithiId?: number | null
 ): Promise<{ success: true; ticket: UploadTicket } | { success: false; error: string }> {
   try {
-    const folder = await folderFor(ref, Number.isInteger(editId) ? editId : null);
+    const folder = await folderFor(ref, Number.isInteger(editId) ? editId : null, forSamithiId);
     if (!folder) return { success: false, error: "Photos can't be added to this activity." };
     return { success: true, ticket: signUpload(folder) };
   } catch (error: any) {
@@ -40,10 +47,11 @@ export async function getPhotoUploadTicketAction(
 export async function discardPendingPhotoAction(
   publicId: string,
   ref: string | null,
-  editId: number | null
+  editId: number | null,
+  forSamithiId?: number | null
 ): Promise<{ success: boolean }> {
   try {
-    const folder = await folderFor(ref, Number.isInteger(editId) ? editId : null);
+    const folder = await folderFor(ref, Number.isInteger(editId) ? editId : null, forSamithiId);
     if (!folder || !inFolder(publicId, folder)) return { success: false };
     const linked = await query(`SELECT 1 FROM activity_photos WHERE public_id = $1`, [publicId]);
     if (linked.length === 0) await deleteFromStorage([publicId]);

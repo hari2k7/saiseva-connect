@@ -6,7 +6,7 @@ import { requireSession, SessionUser } from "@/lib/auth";
 import { pool, query } from "@/lib/db";
 import { logError } from "@/lib/errors";
 
-// Category management (admin only).
+// Category management (admin and operator).
 // "Remove" is safe for history: anything already used by an activity is hidden instead of deleted,
 // so old activities and reports keep their category, activity type and field labels.
 
@@ -18,10 +18,10 @@ const PATH = "/operator/settings/categories";
 
 async function requireAdmin(): Promise<SessionUser | null> {
   const session = await requireSession();
-  return session.role === "admin" ? session : null;
+  return session.role === "admin" || session.role === "operator" ? session : null;
 }
 
-const NOT_ADMIN = { success: false as const, error: "Only the admin can change categories." };
+const NOT_ADMIN = { success: false as const, error: "Only the admin or the operator can change categories." };
 const SERVER_ERROR = { success: false as const, error: "A server error occurred. Please try again." };
 
 function cleanName(raw: unknown, what: string): string | { error: string } {

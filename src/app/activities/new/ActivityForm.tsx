@@ -32,14 +32,33 @@ type TaxonomyData = {
 type ActivityFormProps = {
   taxonomy: TaxonomyData;
   initialData?: any;
-  samithiId: number;
+  samithiId?: number;
   initialPhotos?: { publicId: string; thumb: string }[];
+  // Operator mode: the operator picks the Samithi from this list. Submit only (no drafts) and online only.
+  samithis?: { id: number; name: string }[];
 };
 
-function SubmitButtons({ isEditing, isSubmitted, photosBusy }: { isEditing: boolean; isSubmitted: boolean; photosBusy: boolean }) {
+function SubmitButtons({ isEditing, isSubmitted, photosBusy, submitOnly }: { isEditing: boolean; isSubmitted: boolean; photosBusy: boolean; submitOnly?: boolean }) {
   const { pending } = useFormStatus();
   // While a photo is still uploading, saving would leave it out.
   const blocked = pending || photosBusy;
+
+  // The operator adds submitted activities only (drafts belong to Samithis).
+  if (submitOnly) {
+    return (
+      <div className="flex justify-end">
+        <button
+          type="submit"
+          name="action_status"
+          value="submitted"
+          disabled={blocked}
+          className="px-6 py-2 bg-maroon text-white rounded hover:bg-red-900 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {pending ? "Submitting..." : photosBusy ? "Uploading photos..." : "Submit Activity"}
+        </button>
+      </div>
+    );
+  }
 
   // A submitted activity stays submitted: one button, no "Save Draft".
   if (isSubmitted) {
@@ -82,7 +101,10 @@ function SubmitButtons({ isEditing, isSubmitted, photosBusy }: { isEditing: bool
   );
 }
 
-export default function ActivityForm({ taxonomy, initialData, samithiId, initialPhotos = [] }: ActivityFormProps) {
+export default function ActivityForm({ taxonomy, initialData, samithiId, initialPhotos = [], samithis }: ActivityFormProps) {
+  const isOperator = !!samithis;
+  const [chosenSamithi, setChosenSamithi] = useState<string>("");
+  const [photoCount, setPhotoCount] = useState(0);
   const [wingId, setWingId] = useState<string>(initialData?.wing_id?.toString() || "");
   const [categoryId, setCategoryId] = useState<string>(initialData?.category_id?.toString() || "");
   const [activityTypeId, setActivityTypeId] = useState<string>(initialData?.activity_type_id?.toString() || "");
@@ -136,6 +158,11 @@ export default function ActivityForm({ taxonomy, initialData, samithiId, initial
       formData.set("client_ref", clientRefRef.current);
     }
 
+    if (isOperator && !navigator.onLine) {
+      setErrorMsg("You are offline. Adding an activity for a Samithi needs an internet connection.");
+      return;
+    }
+
     if (!navigator.onLine) {
       if (isEdit) {
         setErrorMsg("Editing requires an internet connection.");
@@ -154,6 +181,10 @@ export default function ActivityForm({ taxonomy, initialData, samithiId, initial
       console.error("Action error:", err);
       // The phone says it's online but the request never got through (weak signal).
       // Keep the entry on the phone instead of losing it.
+      if (isOperator && err instanceof TypeError) {
+        setErrorMsg("The connection dropped. Please check it and tap Submit again (it will not be saved twice).");
+        return;
+      }
       if (!isEdit && err instanceof TypeError) {
         await saveOffline(formData, status, "Weak connection: saved on this phone. It will be sent automatically when the connection is better.");
         return;
@@ -170,6 +201,32 @@ export default function ActivityForm({ taxonomy, initialData, samithiId, initial
         </div>
       )}
       {initialData?.id && <input type="hidden" name="id" value={initialData.id} />}
+
+      {isOperator && (
+        <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
+          <h2 className="text-xl font-semibold text-maroon mb-4">Samithi</h2>
+          <label htmlFor="samithi_id" className="block text-sm font-medium text-gray-700 mb-1">Which Samithi held this activity?</label>
+          <select
+            id="samithi_id"
+            name={photoCount > 0 ? undefined : "samithi_id"}
+            className="w-full md:w-1/2 border border-gray-300 rounded p-2 disabled:bg-gray-100"
+            value={chosenSamithi}
+            onChange={(e) => setChosenSamithi(e.target.value)}
+            disabled={photoCount > 0}
+            required
+          >
+            <option value="">Select Samithi</option>
+            {samithis!.map((s) => (
+              <option key={s.id} value={s.id}>{s.name}</option>
+            ))}
+          </select>
+          {/* A disabled select is not sent with the form, so send the value separately. */}
+          {photoCount > 0 && <input type="hidden" name="samithi_id" value={chosenSamithi} />}
+          {photoCount > 0 && (
+            <p className="text-xs text-gray-500 mt-1">Remove the photos to choose a different Samithi.</p>
+          )}
+        </div>
+      )}
       
       <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
         <h2 className="text-xl font-semibold text-maroon mb-4">Taxonomy</h2>
@@ -355,6 +412,8 @@ export default function ActivityForm({ taxonomy, initialData, samithiId, initial
           editId={initialData?.id ?? null}
           getRef={getClientRef}
           onBusyChange={setPhotosBusy}
+          forSamithiId={isOperator ? (chosenSamithi ? Number(chosenSamithi) : null) : undefined}
+          onCountChange={setPhotoCount}
         />
       </div>
 
@@ -367,7 +426,7 @@ export default function ActivityForm({ taxonomy, initialData, samithiId, initial
         />
       </div>
 
-      <SubmitButtons isEditing={!!initialData?.id} isSubmitted={initialData?.status === "submitted"} photosBusy={photosBusy} />
+      <SubmitButtons isEditing={!!initialData?.id} isSubmitted={initialData?.status === "submitted"} photosBusy={photosBusy} submitOnly={isOperator} />
     </form>
   );
 }
