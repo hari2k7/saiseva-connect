@@ -23,6 +23,7 @@ CREATE TABLE samithis (
   district_id   INTEGER NOT NULL REFERENCES districts(id),
   name          TEXT NOT NULL,
   is_active     BOOLEAN NOT NULL DEFAULT TRUE,
+  is_district   BOOLEAN NOT NULL DEFAULT FALSE, -- the one "District Activity" entry (operator only, no login)
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -81,7 +82,7 @@ CREATE TABLE field_definitions (
   activity_type_id  INTEGER REFERENCES activity_types(id),   -- set when scope = 'activity_type'
   field_key         TEXT NOT NULL,      -- e.g. 'male_participants', 'venue_type'
   label             TEXT NOT NULL,      -- e.g. 'Male Participants / Beneficiaries'
-  field_type        TEXT NOT NULL,      -- 'number' | 'text' | 'textarea' | 'date' | 'time' | 'select' | 'url'
+  field_type        TEXT NOT NULL,      -- 'number' | 'text' | 'textarea' | 'list' (names, one per line) | 'date' | 'time' | 'select' | 'url'
   is_required       BOOLEAN NOT NULL DEFAULT FALSE,
   options           JSONB,              -- for 'select' fields, e.g. ["Option A", "Option B"]
   sort_order        INTEGER NOT NULL DEFAULT 0,

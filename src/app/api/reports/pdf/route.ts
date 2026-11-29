@@ -7,8 +7,15 @@ import { getSession } from '@/lib/auth';
 import { query } from '@/lib/db';
 import { isYMD } from '@/lib/validate';
 import { logError } from "@/lib/errors";
+import { photosForPdf } from "@/lib/photos";
+import { readFile } from "fs/promises";
+import path from "path";
 
 const PDF_MAX_DETAILS = 1000;
+// Photos are embedded as small JPEGs (about 40 KB each), newest activities first, up to this many
+// per PDF (about 8 MB), and only while time allows, so the PDF stays downloadable and inside 60s.
+const PDF_MAX_PHOTOS = 200;
+const PHOTO_TIME_BUDGET_MS = 25_000;
 
 export const runtime = 'nodejs';
 export const maxDuration = 60; // Max allowed for Vercel Hobby, helps with large PDF generation
@@ -30,6 +37,7 @@ function nodeStreamToWebStream(nodeStream: NodeJS.ReadableStream): ReadableStrea
 }
 
 export async function POST(request: Request) {
+  const startedAt = Date.now();
   try {
     const session = await getSession();
     if (!session) {
@@ -83,13 +91,26 @@ export async function POST(request: Request) {
     // (1,000 activities render in about 8s). Totals above still count every activity.
     const fullDetails = await exportReportAction(filters, PDF_MAX_DETAILS);
 
-    const fieldDefinitions = await query(`SELECT * FROM field_definitions ORDER BY sort_order`);
+    const fieldDefinitions = await query(`SELECT * FROM field_definitions ORDER BY sort_order, id`);
+
+    const details: any[] = fullDetails || [];
+    const photos = await photosForPdf(details.map((d) => d.id), PDF_MAX_PHOTOS, startedAt + PHOTO_TIME_BUDGET_MS);
+    for (const d of details) d.pdfPhotos = photos.byActivity.get(d.id) ?? [];
+
+    let logo: Buffer | null = null;
+    try {
+      logo = await readFile(path.join(process.cwd(), "public", "sssso_logo.png"));
+    } catch {
+      logo = null; // the PDF is fine without it
+    }
 
     const fullData = {
       summary: reportData.summary,
       breakdowns: reportData.breakdowns,
-      details: fullDetails || [],
-      fieldDefinitions
+      details,
+      fieldDefinitions,
+      photoInfo: { included: photos.included, total: photos.total, max: PDF_MAX_PHOTOS },
+      logo,
     };
 
     // Render PDF to a Node stream

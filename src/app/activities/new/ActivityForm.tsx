@@ -3,6 +3,7 @@
 import { saveActivityAction } from "@/app/actions";
 import { useCallback, useRef, useState } from "react";
 import PhotoPicker from "./PhotoPicker";
+import NameListField from "./NameListField";
 import { useRouter } from "next/navigation";
 import { useFormStatus } from "react-dom";
 import { newClientRef, queueActivitySubmission } from "@/lib/offline";
@@ -222,6 +223,7 @@ export default function ActivityForm({ taxonomy, initialData, samithiId, initial
           </select>
           {/* A disabled select is not sent with the form, so send the value separately. */}
           {photoCount > 0 && <input type="hidden" name="samithi_id" value={chosenSamithi} />}
+<p className="text-xs text-gray-500 mt-1">For an activity done in common for the whole district, choose District Activity.</p>
           {photoCount > 0 && (
             <p className="text-xs text-gray-500 mt-1">Remove the photos to choose a different Samithi.</p>
           )}
@@ -388,6 +390,14 @@ export default function ActivityForm({ taxonomy, initialData, samithiId, initial
                     name={`custom_${field.field_key}`}
                     defaultValue={initialData?.custom_fields?.[field.field_key] || ""}
                     className="w-full border border-gray-300 rounded p-2"
+                    required={field.is_required}
+                  />
+                )}
+                {field.field_type === 'list' && (
+                  <NameListField
+                    name={`custom_${field.field_key}`}
+                    label={field.label}
+                    initialValue={initialData?.custom_fields?.[field.field_key]}
                     required={field.is_required}
                   />
                 )}

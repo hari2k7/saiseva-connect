@@ -13,7 +13,7 @@ import { v2 as cloudinary } from "cloudinary";
 import { query } from "./db";
 import { logError } from "./errors";
 
-export const PHOTO_LIMIT = 3;
+export const PHOTO_LIMIT = 4;
 const ROOT = "saiseva";
 
 let configured = false;
@@ -76,6 +76,67 @@ export function photoUrls(publicId: string) {
     thumb: url({ width: 320, height: 320, crop: "fill", gravity: "auto", quality: "auto", fetch_format: "auto" }),
     full: url({ width: 1600, crop: "limit", quality: "auto", fetch_format: "auto" }),
   };
+}
+
+// For the Official PDF: the photos themselves (not links), downloaded on the server as small JPEGs
+// (about 30-50 KB each) so the PDF stays a reasonable size. Activities are taken in the order given
+// (newest first) until maxPhotos is reached; downloads stop at the deadline so the PDF still finishes
+// inside Vercel's time limit. A photo that can't be downloaded is skipped (and counted in `failed`).
+export type PdfPhotos = { byActivity: Map<number, Buffer[]>; included: number; total: number; failed: number };
+
+export async function photosForPdf(activityIds: number[], maxPhotos: number, deadlineMs: number): Promise<PdfPhotos> {
+  const byActivity = new Map<number, Buffer[]>();
+  const result: PdfPhotos = { byActivity, included: 0, total: 0, failed: 0 };
+  if (activityIds.length === 0) return result;
+  const rows: { activity_id: number; public_id: string }[] = await query(
+    `SELECT activity_id, public_id FROM activity_photos WHERE activity_id = ANY($1) ORDER BY activity_id, sort_order, id`,
+    [activityIds]
+  );
+  result.total = rows.length;
+  if (rows.length === 0) return result;
+
+  // Newest activities first (the order of activityIds), until the cap.
+  const byAct = new Map<number, string[]>();
+  for (const r of rows) byAct.set(r.activity_id, [...(byAct.get(r.activity_id) ?? []), r.public_id]);
+  const wanted: { activityId: number; publicId: string; n: number }[] = [];
+  for (const id of activityIds) {
+    const ids = byAct.get(id) ?? [];
+    if (wanted.length + ids.length > maxPhotos) break; // keep each activity's photos together
+    ids.forEach((publicId, n) => wanted.push({ activityId: id, publicId, n }));
+  }
+
+  const c = cld();
+  const url = (id: string) => c.url(id, {
+    type: "authenticated", sign_url: true, secure: true,
+    transformation: [{ width: 600, height: 450, crop: "fill", gravity: "auto", quality: 60, fetch_format: "jpg" }],
+  });
+  const got: (Buffer | null)[] = new Array(wanted.length).fill(null);
+  let next = 0;
+  const worker = async () => {
+    while (next < wanted.length && Date.now() < deadlineMs) {
+      const i = next++;
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), Math.max(1000, Math.min(10000, deadlineMs - Date.now())));
+        const res = await fetch(url(wanted[i].publicId), { signal: ctrl.signal });
+        clearTimeout(timer);
+        if (!res.ok) throw new Error(`photo download ${res.status}`);
+        got[i] = Buffer.from(await res.arrayBuffer());
+      } catch {
+        result.failed++;
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(12, wanted.length) }, worker));
+
+  wanted.forEach((w, i) => {
+    const b = got[i];
+    if (!b) return;
+    byActivity.set(w.activityId, [...(byActivity.get(w.activityId) ?? []), b]);
+    result.included++;
+  });
+  if (result.failed > 0) await logError("photosForPdf", new Error(`${result.failed} of ${wanted.length} photos could not be downloaded for the PDF`));
+  return result;
 }
 
 // For the Excel export: the full-size photo URL for each photo (signed, so it opens directly).

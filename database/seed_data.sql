@@ -40,6 +40,9 @@ INSERT INTO samithis (district_id, name) VALUES
   ((SELECT id FROM districts LIMIT 1), 'Co Operative Colony, Mettupalayam'),
   ((SELECT id FROM districts LIMIT 1), 'Veerapandi Pirivu');
 
+-- District-wide activities (operator only, no convenor login). See migration 2026-11-29_district_activity.
+INSERT INTO samithis (district_id, name, is_district) VALUES ((SELECT id FROM districts LIMIT 1), 'District Activity', TRUE);
+
 -- ---------- Convenor users (one per Samithi) ----------
 -- username pattern: samithi slug + '_convenor'
 INSERT INTO users (name, username, role, samithi_id) VALUES

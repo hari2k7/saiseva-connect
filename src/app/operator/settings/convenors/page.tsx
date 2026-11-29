@@ -11,7 +11,7 @@ export default async function ConvenorsPage() {
             u.id AS user_id, u.name, u.phone
        FROM samithis s
        LEFT JOIN users u ON u.samithi_id = s.id AND u.role = 'convenor' AND u.is_active = TRUE
-      WHERE s.is_active = TRUE
+      WHERE s.is_active = TRUE AND NOT s.is_district
       ORDER BY s.name, u.id`
   );
 

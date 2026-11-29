@@ -202,7 +202,7 @@ export default function ActivityDetails({
                 {customFields.map((field: any) => (
                   <div key={field.id}>
                     <dt className="text-sm font-medium text-gray-500">{field.label}</dt>
-                    <dd className="mt-1 text-sm text-gray-900">{activity.custom_fields?.[field.field_key] ?? "N/A"}</dd>
+                    <dd className="mt-1 text-sm text-gray-900 whitespace-pre-line">{activity.custom_fields?.[field.field_key] ?? "N/A"}</dd>
                   </div>
                 ))}
               </dl>

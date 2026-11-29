@@ -3,7 +3,7 @@ const nextConfig = {
   experimental: {
     serverComponentsExternalPackages: ['idb'],
     outputFileTracingIncludes: {
-      '/api/reports/pdf': ['./node_modules/pdfkit/js/**/*'],
+      '/api/reports/pdf': ['./node_modules/pdfkit/js/**/*', './public/sssso_logo.png'],
     },
   },
 };

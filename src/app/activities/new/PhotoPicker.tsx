@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { discardPendingPhotoAction, getPhotoUploadTicketAction } from "./photo-actions";
 
-const LIMIT = 3; // keep in step with PHOTO_LIMIT in src/lib/photos.ts
+const LIMIT = 4; // keep in step with PHOTO_LIMIT in src/lib/photos.ts
 const MAX_SIDE = 1280; // pixels; about 100-250 KB per photo after compression
 const MAX_INPUT_BYTES = 30 * 1024 * 1024;
 

@@ -22,10 +22,13 @@ BEGIN
       ('activity_type', mobile_camp_id, 'lab_tests_conducted',       'No. of Lab Tests Conducted',                    'number', false, 1),
       ('activity_type', mobile_camp_id, 'ecgs_taken',                'No. of ECGs Taken',                             'number', false, 2),
       ('activity_type', mobile_camp_id, 'xrays_taken',               'No. of X-Rays Taken',                           'number', false, 3),
-      ('activity_type', mobile_camp_id, 'bp_tests_taken',            'No. of BP Tests Taken',                         'number', false, 4);
+      ('activity_type', mobile_camp_id, 'bp_tests_taken',            'No. of BP Tests Taken',                         'number', false, 4),
+      ('activity_type', mobile_camp_id, 'sssmh_camp_number',         'SSSMH Camp Number',                             'text',   false, 6),
+      ('activity_type', mobile_camp_id, 'eye_tests_conducted',       'No. of Eye Tests Conducted',                    'number', false, 5),
+      ('activity_type', mobile_camp_id, 'doctor_names',              'Doctor Names',                                  'list',   false, 7);
 END $$;
 
--- Verification: you should see exactly 5 rows
+-- Verification: you should see exactly 8 rows (Eye Camp 1, Mobile Hospital Camp 7)
 SELECT at.name AS activity_type, fd.field_key, fd.label, fd.sort_order
 FROM field_definitions fd
 JOIN activity_types at ON at.id = fd.activity_type_id

@@ -90,15 +90,23 @@ export async function parseActivityInput(get: (key: string) => unknown, keys: st
   // Keep only extra fields that are defined for this category / activity type (or for all), so a tampered
   // request can't store made-up keys. Hidden (inactive) fields still count: editing an old activity keeps them.
   if (Object.keys(customFields).length > 0) {
-    const defined = await query<{ field_key: string }>(
-      `SELECT field_key FROM field_definitions
+    const defined = await query<{ field_key: string; field_type: string }>(
+      `SELECT field_key, field_type FROM field_definitions
         WHERE scope = 'global'
            OR (scope = 'category' AND category_id = $1)
            OR (scope = 'activity_type' AND activity_type_id = $2)`,
       [categoryId, activityTypeId]
     );
-    const allowed = new Set(defined.map((d) => d.field_key));
-    for (const k of Object.keys(customFields)) if (!allowed.has(k)) delete customFields[k];
+    const typeOf = new Map(defined.map((d) => [d.field_key, d.field_type]));
+    for (const k of Object.keys(customFields)) {
+      if (!typeOf.has(k)) { delete customFields[k]; continue; }
+      if (typeOf.get(k) === "list") {
+        // A list of names (e.g. Doctor Names): one per line, trimmed, at most 30 names of 100 characters.
+        const names = String(get(`custom_${k}`) ?? "").split(/\r?\n/).map((n) => n.trim().slice(0, 100)).filter(Boolean).slice(0, 30);
+        if (names.length) customFields[k] = names.join("\n");
+        else delete customFields[k];
+      }
+    }
   }
 
   return {

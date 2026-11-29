@@ -12,8 +12,8 @@ import { logError } from "@/lib/errors";
 
 type Result<T = {}> = ({ success: true } & T) | { success: false; error: string };
 
-export type FieldType = "number" | "text" | "textarea";
-const FIELD_TYPES: FieldType[] = ["number", "text", "textarea"];
+export type FieldType = "number" | "text" | "textarea" | "list";
+const FIELD_TYPES: FieldType[] = ["number", "text", "textarea", "list"];
 const PATH = "/operator/settings/categories";
 
 async function requireAdmin(): Promise<SessionUser | null> {

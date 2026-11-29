@@ -24,7 +24,7 @@ export type WingData = { id: number; name: string; categories: CategoryData[] };
 
 type ActionResult = { success: boolean; error?: string; mode?: "deleted" | "hidden" };
 
-const TYPE_LABELS: Record<FieldType, string> = { number: "Number", text: "Short text", textarea: "Long text" };
+const TYPE_LABELS: Record<FieldType, string> = { number: "Number", text: "Short text", textarea: "Long text", list: "List of names" };
 
 const inputCls = "w-full border border-gray-300 rounded p-2 text-sm";
 const btnPrimary = "px-3 py-2 text-sm font-medium rounded-md text-white bg-maroon hover:bg-[#6b0000] disabled:opacity-50";

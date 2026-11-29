@@ -6,7 +6,7 @@ import { fyLabel, fyRange, fyStartYear, FyPeriod } from "@/lib/fiscal";
 
 export default async function OperatorPage() {
   // 1. Total Samithis
-  const samithisResult = await query(`SELECT COUNT(*) as count FROM samithis WHERE is_active = true`);
+  const samithisResult = await query(`SELECT COUNT(*) as count FROM samithis WHERE is_active = true AND NOT is_district`);
   const totalSamithis = parseInt(samithisResult[0]?.count || "0", 10);
 
   // 2. Activity Counts (All-time, Month, Quarter, Year)

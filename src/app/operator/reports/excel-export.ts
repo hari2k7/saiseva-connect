@@ -15,7 +15,7 @@ function toExcelDate(ymd: unknown): Date | string {
 
 export async function buildActivitiesExcel(
   data: any[],
-  fieldDefinitions: { field_key: string; label: string }[],
+  fieldDefinitions: { field_key: string; label: string; field_type?: string }[],
   onProgress?: (message: string) => void
 ): Promise<ExcelResult> {
   const ExcelJS = (await import("exceljs")).default;
@@ -50,7 +50,10 @@ export async function buildActivitiesExcel(
     used.add(header);
     base.push({
       header,
-      get: (r) => (r.custom_fields && r.custom_fields[fd.field_key] !== undefined ? r.custom_fields[fd.field_key] : ""),
+      get: (r) => {
+        const v = r.custom_fields && r.custom_fields[fd.field_key] !== undefined ? r.custom_fields[fd.field_key] : "";
+        return fd.field_type === "list" && v !== "" ? String(v).split(/\r?\n/).join(", ") : v;
+      },
       width: 16,
     });
   }

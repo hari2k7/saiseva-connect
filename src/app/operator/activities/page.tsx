@@ -117,7 +117,7 @@ export default async function OperatorActivitiesPage({
   const activityTypes = await query(`SELECT id, name, category_id FROM activity_types WHERE is_active = true ORDER BY name`);
   const taxonomy = { wings, categories, activityTypes };
 
-  const samithis = await query(`SELECT id, name FROM samithis WHERE is_active = true ORDER BY name`);
+  const samithis = await query(`SELECT id, name FROM samithis WHERE is_active = true ORDER BY is_district DESC, name`);
   const session = await getSession();
 
   return (

@@ -75,7 +75,9 @@ export async function generateReportAction(filters: ReportFilters, page = 1, lim
         COALESCE(SUM(a.female_participants), 0) as female_participants,
         COALESCE(SUM(a.children_participants), 0) as children_participants,
         COALESCE(SUM(a.male_sevadals), 0) as male_sevadals,
-        COALESCE(SUM(a.female_sevadals), 0) as female_sevadals
+        COALESCE(SUM(a.female_sevadals), 0) as female_sevadals,
+        to_char(MIN(a.activity_date), 'YYYY-MM-DD') as first_date,
+        to_char(MAX(a.activity_date), 'YYYY-MM-DD') as last_date
       FROM activities a
       ${whereClause}
     `;
@@ -97,11 +99,12 @@ export async function generateReportAction(filters: ReportFilters, page = 1, lim
     const samithiBreakdownQuery = `
       SELECT 
         s.name, 
+        s.is_district,
         COUNT(a.id) as count
       FROM activities a
       JOIN samithis s ON a.samithi_id = s.id
       ${whereClause}
-      GROUP BY s.id, s.name
+      GROUP BY s.id, s.name, s.is_district
       ORDER BY count DESC
     `;
     const samithiBreakdown = await query(samithiBreakdownQuery, params);
