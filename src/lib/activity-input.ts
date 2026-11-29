@@ -9,7 +9,8 @@ export type ActivityInput = {
   categoryId: number;
   activityTypeId: number;
   activityDate: string;
-  activityTime: string | null;
+  activityTime: string | null; // start time (column activity_time)
+  endTime: string | null;
   locationName: string;
   locationMapLink: string | null;
   maleParticipants: number;
@@ -45,7 +46,13 @@ export async function parseActivityInput(get: (key: string) => unknown, keys: st
   }
 
   const rawTime = String(get("activity_time") ?? "").trim();
-  if (rawTime && !isHHMM(rawTime)) return { ok: false, error: "Please enter a valid time." };
+  if (rawTime && !isHHMM(rawTime)) return { ok: false, error: "Please enter a valid start time." };
+  const rawEnd = String(get("end_time") ?? "").trim();
+  if (rawEnd && !isHHMM(rawEnd)) return { ok: false, error: "Please enter a valid end time." };
+  if (rawEnd && !rawTime) return { ok: false, error: "Please enter the start time too." };
+  if (rawEnd && rawTime && rawEnd.slice(0, 5) <= rawTime.slice(0, 5)) {
+    return { ok: false, error: "The end time must be after the start time." };
+  }
 
   const locationName = optText(get("location_name"), 200);
   if (!locationName) return { ok: false, error: "Please enter the location name." };
@@ -117,6 +124,7 @@ export async function parseActivityInput(get: (key: string) => unknown, keys: st
       activityTypeId,
       activityDate,
       activityTime: rawTime || null,
+      endTime: rawEnd || null,
       locationName,
       locationMapLink,
       ...(counts as { [K in keyof typeof counts]: number }),

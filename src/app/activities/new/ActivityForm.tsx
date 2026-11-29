@@ -159,6 +159,13 @@ export default function ActivityForm({ taxonomy, initialData, samithiId, initial
       formData.set("client_ref", clientRefRef.current);
     }
 
+    // Same time rules as the server (src/lib/activity-input.ts), checked here too so an offline
+    // entry is never queued with an end time before its start time.
+    const startT = String(formData.get("activity_time") || "").slice(0, 5);
+    const endT = String(formData.get("end_time") || "").slice(0, 5);
+    if (endT && !startT) { setErrorMsg("Please enter the start time too."); return; }
+    if (endT && startT && endT <= startT) { setErrorMsg("The end time must be after the start time."); return; }
+
     if (isOperator && !navigator.onLine) {
       setErrorMsg("You are offline. Adding an activity for a Samithi needs an internet connection.");
       return;
@@ -304,14 +311,27 @@ export default function ActivityForm({ taxonomy, initialData, samithiId, initial
               required
             />
           </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Time</label>
-            <input
-              type="time"
-              name="activity_time"
-              defaultValue={initialData?.activity_time || ""}
-              className="w-full border border-gray-300 rounded p-2"
-            />
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="activity_time" className="block text-sm font-medium text-gray-700 mb-1">Start Time</label>
+              <input
+                id="activity_time"
+                type="time"
+                name="activity_time"
+                defaultValue={initialData?.activity_time ? String(initialData.activity_time).slice(0, 5) : ""}
+                className="w-full border border-gray-300 rounded p-2"
+              />
+            </div>
+            <div>
+              <label htmlFor="end_time" className="block text-sm font-medium text-gray-700 mb-1">End Time</label>
+              <input
+                id="end_time"
+                type="time"
+                name="end_time"
+                defaultValue={initialData?.end_time ? String(initialData.end_time).slice(0, 5) : ""}
+                className="w-full border border-gray-300 rounded p-2"
+              />
+            </div>
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Location Name</label>

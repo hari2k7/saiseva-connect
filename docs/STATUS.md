@@ -45,6 +45,8 @@
 
 - 2026-11-29 (second district request), built and tested on TEST, NOT on production yet: photo limit 4 (was 3); the Official PDF embeds the photos (max 200 per PDF, newest first; 60 activities x 4 photos: 5.8 MB, 15 s first time / 5 s after) with a new layout (logo header, totals, breakdown tables, one card per activity with counts, extra fields, remarks and photos); Mobile Hospital field order Lab, ECG, X-Ray, BP, Eye Tests, SSSMH Camp Number, Doctor Names (same migration file, re-runnable); Excel keeps Doctor Names in one cell, comma-separated. Also fixed: logError could have stored Cloudinary's API key/secret from a failed Cloudinary call (none found stored on TEST or production). The TEST Cloudinary API secret was printed in a test-script error output on 2026-11-29: regenerate it.
 
+- 2026-11-30: Start Time + End Time (end optional, after the start). Migration 2026-11-30_activity_end_time.sql run on TEST; run it on PRODUCTION before pushing. Test .apitest/time-e2e.mjs 17/17; main suites pass. PDF footer is now "Coimbatore District · Activity Report".
+
 ## To-do (priority order)
 0. Deploy checklist for this release: (a) Vercel: confirm Functions region is Mumbai (bom1) after deploy; (b) Vercel DATABASE_URL -> Supabase transaction pooler (port 6543), keep 5432 in the GitHub backup secret; (c) SESSION_SECRET set in Vercel; (d) after deploy, open the app once online on each phone so the offline form is saved.
 1. Finish real login go-live: SESSION_SECRET in Vercel, deploy, test each role on the live site in incognito. Then delete credentials.csv.

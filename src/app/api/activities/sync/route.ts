@@ -60,9 +60,9 @@ export async function POST(req: NextRequest) {
          activity_date, activity_time, location_name, location_map_link,
          male_participants, female_participants, children_participants,
          male_sevadals, female_sevadals, remarks, submitted_at, custom_fields,
-         submitted_by_name, client_ref
+         submitted_by_name, client_ref, end_time
        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,
-                 (SELECT name FROM users WHERE id = $5), $19)
+                 (SELECT name FROM users WHERE id = $5), $19, $20)
        ON CONFLICT (client_ref) WHERE client_ref IS NOT NULL DO NOTHING
        RETURNING id`,
       [
@@ -85,6 +85,7 @@ export async function POST(req: NextRequest) {
         status === "submitted" ? new Date() : null,
         JSON.stringify(a.customFields),
         clientRef,
+        a.endTime,
       ]
     );
 

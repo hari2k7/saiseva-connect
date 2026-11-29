@@ -12,6 +12,7 @@ export type ActivitySnapshot = {
   type: string;
   date: string | null;
   time: string | null;
+  end_time: string | null;
   location: string | null;
   map_link: string | null;
   male_participants: number;
@@ -29,6 +30,7 @@ export async function loadSnapshot(id: number): Promise<ActivitySnapshot | null>
             w.name AS wing, c.name AS category, t.name AS type,
             to_char(a.activity_date, 'YYYY-MM-DD') AS date,
             to_char(a.activity_time, 'HH24:MI') AS time,
+            to_char(a.end_time, 'HH24:MI') AS end_time,
             a.location_name AS location, a.location_map_link AS map_link,
             COALESCE(a.male_participants, 0) AS male_participants,
             COALESCE(a.female_participants, 0) AS female_participants,
@@ -60,7 +62,8 @@ export async function diffSnapshots(
   cmp("Category", before.category, after.category);
   cmp("Activity Type", before.type, after.type);
   cmp("Date", before.date ? formatDate(before.date) : null, after.date ? formatDate(after.date) : null);
-  cmp("Time", before.time, after.time);
+  cmp("Start Time", before.time, after.time);
+  cmp("End Time", before.end_time, after.end_time);
   cmp("Location", before.location, after.location);
   cmp("Map Link", before.map_link, after.map_link);
   cmp(FIELD_LABELS.male_participants, before.male_participants, after.male_participants);

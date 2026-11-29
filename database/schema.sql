@@ -107,7 +107,8 @@ CREATE TABLE activities (
   status               activity_status NOT NULL DEFAULT 'draft',
 
   activity_date         DATE,
-  activity_time         TIME,
+  activity_time         TIME,               -- start time (form label "Start Time")
+  end_time              TIME,               -- optional, after the start time (migration 2026-11-30)
   location_name         TEXT,
   location_map_link     TEXT,
 

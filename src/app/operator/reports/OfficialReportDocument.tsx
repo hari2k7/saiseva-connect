@@ -189,7 +189,7 @@ export default function OfficialReportDocument({ data, filters, filterNames }: O
         <View style={styles.cardHead}>
           <Text style={styles.cardNo}>#{index + 1}</Text>
           <Text style={styles.cardTitle}>{a.samithi_name}</Text>
-          <Text style={styles.cardDate}>{a.activity_date ? formatDate(a.activity_date) : '—'}{a.activity_time ? `  ${String(a.activity_time).slice(0, 5)}` : ''}</Text>
+          <Text style={styles.cardDate}>{a.activity_date ? formatDate(a.activity_date) : '—'}{a.activity_time ? `  ${String(a.activity_time).slice(0, 5)}${a.end_time ? ` - ${String(a.end_time).slice(0, 5)}` : ''}` : ''}</Text>
         </View>
         <View style={styles.cardPathRow}>
           <Text style={styles.cardPathItem}><Text style={styles.cardPathLabel}>Wing: </Text>{a.wing_name}</Text>

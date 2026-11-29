@@ -140,7 +140,8 @@ export default function ActivityDetails({
                 <dt className="text-sm font-medium text-gray-500">Date & Time</dt>
                 <dd className="mt-1 text-sm text-gray-900">
                   {activity.activity_date ? formatDate(activity.activity_date) : "N/A"}
-                  {activity.activity_time ? ` at ${activity.activity_time}` : ""}
+                  {activity.activity_time ? `, ${String(activity.activity_time).slice(0, 5)}` : ""}
+                  {activity.end_time ? ` to ${String(activity.end_time).slice(0, 5)}` : ""}
                 </dd>
               </div>
               <div>

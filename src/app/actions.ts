@@ -109,7 +109,7 @@ export async function saveActivityAction(status: "draft" | "submitted", formData
              activity_date = $4, activity_time = $5, location_name = $6, location_map_link = $7,
              male_participants = $8, female_participants = $9, children_participants = $10,
              male_sevadals = $11, female_sevadals = $12, remarks = $13, custom_fields = $14,
-             updated_at = now()
+             end_time = $17, updated_at = now()
            WHERE id = $15 AND samithi_id = $16 AND status = 'submitted'
            RETURNING id`,
           [
@@ -117,7 +117,7 @@ export async function saveActivityAction(status: "draft" | "submitted", formData
             a.activityDate, a.activityTime, a.locationName, a.locationMapLink,
             a.maleParticipants, a.femaleParticipants, a.childrenParticipants,
             a.maleSevadals, a.femaleSevadals, a.remarks, JSON.stringify(a.customFields),
-            id, samithiId,
+            id, samithiId, a.endTime,
           ]
         );
         if (updated.length === 0) redirect("/activities?error=not_found");
@@ -132,10 +132,10 @@ export async function saveActivityAction(status: "draft" | "submitted", formData
              activity_date = $5, activity_time = $6, location_name = $7, location_map_link = $8,
              male_participants = $9, female_participants = $10, children_participants = $11,
              male_sevadals = $12, female_sevadals = $13, remarks = $14, submitted_at = $15, custom_fields = $16,
-             submitted_by_name = (SELECT name FROM users WHERE id = $18), updated_at = now()
+             submitted_by_name = (SELECT name FROM users WHERE id = $18), end_time = $20, updated_at = now()
            WHERE id = $17 AND samithi_id = $19 AND status = 'draft'
            RETURNING id`,
-          [...fields, id, session.id, samithiId]
+          [...fields, id, session.id, samithiId, a.endTime]
         );
         if (updated.length === 0) redirect("/activities?error=not_found");
       }
@@ -150,12 +150,12 @@ export async function saveActivityAction(status: "draft" | "submitted", formData
            activity_date, activity_time, location_name, location_map_link,
            male_participants, female_participants, children_participants,
            male_sevadals, female_sevadals, remarks, submitted_at, custom_fields,
-           samithi_id, submitted_by, submitted_by_name, client_ref
+           samithi_id, submitted_by, submitted_by_name, client_ref, end_time
          ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,
-                   (SELECT name FROM users WHERE id = $18), $19)
+                   (SELECT name FROM users WHERE id = $18), $19, $20)
          ON CONFLICT (client_ref) WHERE client_ref IS NOT NULL DO NOTHING
          RETURNING id`,
-        [...fields, samithiId, session.id, clientRef]
+        [...fields, samithiId, session.id, clientRef, a.endTime]
       );
       if (insertRes.length === 0) {
         // Already saved by an earlier attempt of this same entry.
