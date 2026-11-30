@@ -18,6 +18,8 @@ import { formatDate } from "@/lib/format";
 Font.registerHyphenationCallback((word) => [word]);
 
 const PAGE_CONTENT_HEIGHT = 842 - 32 - 44; // A4 minus top and bottom padding
+// The "Other" category's required field (migration 2026-11-30_other_category): what the convenor typed.
+const OTHER_NAME_KEY = 'other_category_name';
 
 const MAROON = '#6b0000';
 const GOLD = '#b8860b';
@@ -182,7 +184,9 @@ export default function OfficialReportDocument({ data, filters, filterNames }: O
   const renderActivity = (a: any, index: number) => {
     let custom = a.custom_fields;
     if (typeof custom === 'string') { try { custom = JSON.parse(custom); } catch { custom = {}; } }
-    const extras = orderedFields(custom || {});
+    // "Other" category: the name the convenor typed is shown with the category, not repeated below.
+    const otherName = custom && custom[OTHER_NAME_KEY] ? String(custom[OTHER_NAME_KEY]) : '';
+    const extras = orderedFields(Object.fromEntries(Object.entries(custom || {}).filter(([k]) => k !== OTHER_NAME_KEY)));
     const photos: Buffer[] = a.pdfPhotos || [];
     return (
       <View key={`act-${a.id}-${index}`} style={styles.card} wrap={false}>
@@ -193,7 +197,7 @@ export default function OfficialReportDocument({ data, filters, filterNames }: O
         </View>
         <View style={styles.cardPathRow}>
           <Text style={styles.cardPathItem}><Text style={styles.cardPathLabel}>Wing: </Text>{a.wing_name}</Text>
-          <Text style={styles.cardPathItem}><Text style={styles.cardPathLabel}>Category: </Text>{a.category_name}</Text>
+          <Text style={styles.cardPathItem}><Text style={styles.cardPathLabel}>Category: </Text>{a.category_name}{otherName ? ` (${otherName})` : ''}</Text>
           {a.activity_type_name && a.activity_type_name !== a.category_name ? (
             <Text style={styles.cardPathItem}><Text style={styles.cardPathLabel}>Type: </Text>{a.activity_type_name}</Text>
           ) : null}
@@ -262,10 +266,10 @@ export default function OfficialReportDocument({ data, filters, filterNames }: O
     let custom = a.custom_fields;
     if (typeof custom === 'string') { try { custom = JSON.parse(custom); } catch { custom = {}; } }
     let h = 22 + 18 + 14 + 2 + 12; // head, path, body padding, borders, gap below the card
-    if (`Wing: ${a.wing_name} Category: ${a.category_name} Type: ${a.activity_type_name}`.length > 95) h += 12; // labels wrap to a 2nd line
+    if (`Wing: ${a.wing_name} Category: ${a.category_name} ${custom?.[OTHER_NAME_KEY] || ''} Type: ${a.activity_type_name}`.length > 95) h += 12; // labels wrap to a 2nd line
     h += 15 * Math.max(lines(a.location_name, 30), lines(a.submitted_by_name, 30)); // location / submitted by
     h += 52; // beneficiaries and sevadals
-    const extras = orderedFields(custom || {});
+    const extras = orderedFields(Object.fromEntries(Object.entries(custom || {}).filter(([k]) => k !== OTHER_NAME_KEY)));
     if (extras.length) {
       h += 17;
       let halfInRow = 0;

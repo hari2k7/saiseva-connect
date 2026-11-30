@@ -96,25 +96,26 @@ export async function parseActivityInput(get: (key: string) => unknown, keys: st
 
   // Keep only extra fields that are defined for this category / activity type (or for all), so a tampered
   // request can't store made-up keys. Hidden (inactive) fields still count: editing an old activity keeps them.
-  if (Object.keys(customFields).length > 0) {
-    const defined = await query<{ field_key: string; field_type: string }>(
-      `SELECT field_key, field_type FROM field_definitions
-        WHERE scope = 'global'
-           OR (scope = 'category' AND category_id = $1)
-           OR (scope = 'activity_type' AND activity_type_id = $2)`,
-      [categoryId, activityTypeId]
-    );
-    const typeOf = new Map(defined.map((d) => [d.field_key, d.field_type]));
-    for (const k of Object.keys(customFields)) {
-      if (!typeOf.has(k)) { delete customFields[k]; continue; }
-      if (typeOf.get(k) === "list") {
-        // A list of names (e.g. Doctor Names): one per line, trimmed, at most 30 names of 100 characters.
-        const names = String(get(`custom_${k}`) ?? "").split(/\r?\n/).map((n) => n.trim().slice(0, 100)).filter(Boolean).slice(0, 30);
-        if (names.length) customFields[k] = names.join("\n");
-        else delete customFields[k];
-      }
+  // Required fields that are active must be filled (the form checks too; this also covers offline entries).
+  const defined = await query<{ field_key: string; field_type: string; label: string; is_required: boolean; is_active: boolean }>(
+    `SELECT field_key, field_type, label, is_required, is_active FROM field_definitions
+      WHERE scope = 'global'
+         OR (scope = 'category' AND category_id = $1)
+         OR (scope = 'activity_type' AND activity_type_id = $2)`,
+    [categoryId, activityTypeId]
+  );
+  const typeOf = new Map(defined.map((d) => [d.field_key, d.field_type]));
+  for (const k of Object.keys(customFields)) {
+    if (!typeOf.has(k)) { delete customFields[k]; continue; }
+    if (typeOf.get(k) === "list") {
+      // A list of names (e.g. Doctor Names): one per line, trimmed, at most 30 names of 100 characters.
+      const names = String(get(`custom_${k}`) ?? "").split(/\r?\n/).map((n) => n.trim().slice(0, 100)).filter(Boolean).slice(0, 30);
+      if (names.length) customFields[k] = names.join("\n");
+      else delete customFields[k];
     }
   }
+  const missing = defined.find((d) => d.is_required && d.is_active && !(d.field_key in customFields));
+  if (missing) return { ok: false, error: `Please fill in "${missing.label}".` };
 
   return {
     ok: true,

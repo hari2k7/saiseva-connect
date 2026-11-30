@@ -124,7 +124,11 @@ export default function ActivityDetails({
               </div>
               <div>
                 <dt className="text-sm font-medium text-gray-500">Category</dt>
-                <dd className="mt-1 text-sm text-gray-900">{activity.category_name}</dd>
+                <dd className="mt-1 text-sm text-gray-900">
+                  {activity.category_name}
+                  {/* "Other" category: the name the convenor typed (migration 2026-11-30_other_category) */}
+                  {activity.custom_fields?.other_category_name ? ` (${activity.custom_fields.other_category_name})` : ""}
+                </dd>
               </div>
               <div>
                 <dt className="text-sm font-medium text-gray-500">Activity Type</dt>

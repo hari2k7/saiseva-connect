@@ -267,7 +267,9 @@ export default function ActivityForm({ taxonomy, initialData, samithiId, initial
               value={categoryId}
               onChange={(e) => {
                 setCategoryId(e.target.value);
-                setActivityTypeId("");
+                // A category with just one activity type (e.g. "Other") picks it straight away.
+                const only = taxonomy.activityTypes.filter((t) => t.category_id.toString() === e.target.value);
+                setActivityTypeId(only.length === 1 ? only[0].id.toString() : "");
               }}
               required
               disabled={!wingId}

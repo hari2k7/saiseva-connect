@@ -45,7 +45,11 @@ export async function buildActivitiesExcel(
     { header: "Remarks", get: (r) => r.remarks ?? "", width: 40 },
   ];
   const used = new Set(base.map((c) => c.header));
+  const seenKeys = new Set<string>();
   for (const fd of fieldDefinitions) {
+    // One column per field key: e.g. "Category Name" exists in the "Other" category of every wing.
+    if (seenKeys.has(fd.field_key)) continue;
+    seenKeys.add(fd.field_key);
     let header = fd.label;
     for (let n = 2; used.has(header); n++) header = `${fd.label} (${n})`;
     used.add(header);

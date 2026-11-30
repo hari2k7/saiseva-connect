@@ -25,7 +25,7 @@ export default async function NewActivityPage({
   try {
     // Fetch active taxonomy
     wings = await query(`SELECT id, name FROM wings WHERE is_active = true ORDER BY name`);
-    categories = await query(`SELECT id, name, wing_id FROM categories WHERE is_active = true ORDER BY name`);
+    categories = await query(`SELECT id, name, wing_id FROM categories WHERE is_active = true ORDER BY (lower(trim(name)) = 'other'), name`);
     activityTypes = await query(`SELECT id, name, category_id FROM activity_types WHERE is_active = true ORDER BY name`);
     fieldDefinitions = await query(`SELECT * FROM field_definitions WHERE is_active = TRUE ORDER BY sort_order`);
 

@@ -49,6 +49,8 @@
 
 - 2026-11-30: blessing screen for the installed app (Swamy's photo + LOVE ALL - SERVE ALL), tested at phone sizes 8/8; no database change.
 
+- 2026-11-30: "Other" category in every wing with a required Category Name (for unexpected activities like ladoo making). Migration run on TEST (reuses the existing Spiritual "Other", no duplicates on a second run); .apitest/other-e2e.mjs 11/11; all 15 main suites pass on TEST (2026-12-01).
+
 ## To-do (priority order)
 0. Deploy checklist for this release: (a) Vercel: confirm Functions region is Mumbai (bom1) after deploy; (b) Vercel DATABASE_URL -> Supabase transaction pooler (port 6543), keep 5432 in the GitHub backup secret; (c) SESSION_SECRET set in Vercel; (d) after deploy, open the app once online on each phone so the offline form is saved.
 1. Finish real login go-live: SESSION_SECRET in Vercel, deploy, test each role on the live site in incognito. Then delete credentials.csv.
