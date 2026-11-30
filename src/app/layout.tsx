@@ -3,6 +3,7 @@ import { getSession } from "@/lib/auth";
 import TopBar from "@/components/TopBar";
 
 import OfflineSync from "@/components/OfflineSync";
+import { SPLASH_SCRIPT } from "@/lib/splash";
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -22,6 +23,8 @@ export default async function RootLayout({
   return (
     <html lang="en">
       <body className="text-gray-800 antialiased min-h-screen flex flex-col">
+        {/* Blessing screen for the installed app; runs before the page paints (src/lib/splash.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: SPLASH_SCRIPT }} />
         <OfflineSync />
         {session && <TopBar session={session} />}
         <main className="flex-1 w-full">

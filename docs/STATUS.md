@@ -47,6 +47,8 @@
 
 - 2026-11-30: Start Time + End Time (end optional, after the start). Migration 2026-11-30_activity_end_time.sql run on TEST; run it on PRODUCTION before pushing. Test .apitest/time-e2e.mjs 17/17; main suites pass. PDF footer is now "Coimbatore District · Activity Report".
 
+- 2026-11-30: blessing screen for the installed app (Swamy's photo + LOVE ALL - SERVE ALL), tested at phone sizes 8/8; no database change.
+
 ## To-do (priority order)
 0. Deploy checklist for this release: (a) Vercel: confirm Functions region is Mumbai (bom1) after deploy; (b) Vercel DATABASE_URL -> Supabase transaction pooler (port 6543), keep 5432 in the GitHub backup secret; (c) SESSION_SECRET set in Vercel; (d) after deploy, open the app once online on each phone so the offline form is saved.
 1. Finish real login go-live: SESSION_SECRET in Vercel, deploy, test each role on the live site in incognito. Then delete credentials.csv.

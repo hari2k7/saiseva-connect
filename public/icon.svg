@@ -1,5 +1,0 @@
-<svg xmlns="http://www.w3.org/Math/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#f4901e" rx="100" />
-  <circle cx="256" cy="256" r="150" fill="#7a1f2b" />
-  <text x="256" y="280" font-size="100" font-family="sans-serif" font-weight="bold" fill="#ffffff" text-anchor="middle">SSC</text>
-</svg>

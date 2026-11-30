@@ -1,6 +1,6 @@
 // Bump this on every release that changes caching. Activating a new version deletes all old
 // caches, including the saved form page (it points at old JS files), so phones never mix versions.
-const CACHE_NAME = 'saiseva-cache-v7';
+const CACHE_NAME = 'saiseva-cache-v8';
 
 // The one page that must open without internet: the New Activity form.
 const OFFLINE_FORM = '/activities/new';
@@ -9,6 +9,7 @@ const OFFLINE_ENTRY_PATHS = ['/', '/dashboard', OFFLINE_FORM];
 
 const PRECACHE_ASSETS = [
   '/manifest.json',
+  '/Swamy.jpg', // blessing screen (src/lib/splash.ts), so it also shows offline
 ];
 
 self.addEventListener('install', (event) => {
