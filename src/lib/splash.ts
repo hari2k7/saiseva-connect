@@ -1,7 +1,7 @@
-// Blessing screen shown when the installed app (home-screen icon) is opened: Swamy's photo
-// (public/Swamy.jpg) in the centre with "LOVE ALL - SERVE ALL" below, for about 2 seconds, then
-// it fades away. A tap skips it. Shown once per app launch (sessionStorage), never in a normal
-// browser tab. Add ?splash=1 to any URL to see it in a browser (for checking the design).
+// Blessing screen: Swamy's photo (public/Swamy.jpg) in the centre with "LOVE ALL - SERVE ALL" below,
+// for about 2 seconds, then it fades away. A tap skips it. Shown when the website or the installed app
+// is first opened, once per browser tab / app launch (sessionStorage), not on every page.
+// ?splash=1 always shows it (for checking the design); ?splash=0 never does (used by automated tests).
 //
 // It is plain JavaScript run at the very start of <body> (see src/app/layout.tsx) and builds its
 // own element outside React, so the page never flashes underneath and React hydration is untouched.
@@ -13,8 +13,7 @@ export const SPLASH_BG = "#FFFDF8"; // keep in step with background_color in pub
 export const SPLASH_SCRIPT = `(function () {
   try {
     var force = /[?&]splash=1(&|$)/.test(location.search);
-    var installed = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
-    if (!force && !installed) return;
+    if (/[?&]splash=0(&|$)/.test(location.search)) { try { sessionStorage.setItem('blessingShown', '1'); } catch (e) {} return; }
     try { if (!force && sessionStorage.getItem('blessingShown')) return; sessionStorage.setItem('blessingShown', '1'); } catch (e) {}
     var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var el = document.createElement('div');
