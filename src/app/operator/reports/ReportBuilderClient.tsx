@@ -270,8 +270,22 @@ export default function ReportBuilderClient({
           </div>
         </div>
 
-        {/* Generate Button */}
-        <div className="flex justify-end pt-4 border-t">
+        {/* Clear + Generate */}
+        <div className="flex flex-wrap justify-end gap-3 pt-4 border-t">
+          <button
+            type="button"
+            onClick={() => {
+              // Back to a blank Report Builder: no dates, no period, no selections, no old results.
+              setStartDate(""); setEndDate(""); setActivePeriod(null);
+              setSelectedSamithis([]); setSelectedWings([]); setSelectedCategories([]); setSelectedActivityTypes([]);
+              setReportData(null); setPage(1); setErrorMsg(null); setExportNote(null);
+            }}
+            disabled={isLoading || (!startDate && !endDate && !activePeriod && !selectedSamithis.length && !selectedWings.length
+              && !selectedCategories.length && !selectedActivityTypes.length && !reportData)}
+            className="px-5 py-2 border border-gray-300 shadow-sm text-base font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            Clear filters
+          </button>
           <button
             type="button"
             onClick={() => handleGenerate(1)}

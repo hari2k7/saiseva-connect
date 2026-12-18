@@ -144,6 +144,27 @@ export async function saveActivityAction(status: "draft" | "submitted", formData
       // submit of the same entry a no-op instead of a duplicate.
       const rawRef = formData.get("client_ref");
       const clientRef = typeof rawRef === "string" && /^[A-Za-z0-9-]{8,64}$/.test(rawRef) ? rawRef : null;
+
+      // Duplicate warning: the same Samithi already has an activity of this type on this date
+      // (e.g. two people entered the same camp). The form asks "Save anyway?" and sends
+      // confirm_duplicate=1 to go ahead. A retry of this same entry (same client_ref) is not a duplicate.
+      if (formData.get("confirm_duplicate") !== "1") {
+        const dups = await query(
+          `SELECT a.location_name, a.status, COALESCE(a.submitted_by_name, u.name) AS by_name
+             FROM activities a LEFT JOIN users u ON u.id = a.submitted_by
+            WHERE a.samithi_id = $1 AND a.activity_date = $2::date AND a.activity_type_id = $3
+              AND a.client_ref IS DISTINCT FROM $4
+            ORDER BY a.id DESC LIMIT 3`,
+          [samithiId, a.activityDate, a.activityTypeId, clientRef]
+        );
+        if (dups.length > 0) {
+          return {
+            success: false,
+            error: "",
+            duplicate: dups.map((d: any) => ({ location: d.location_name ?? "", status: d.status, by: d.by_name ?? "" })),
+          };
+        }
+      }
       const insertRes = await query(
         `INSERT INTO activities (
            wing_id, category_id, activity_type_id, status,

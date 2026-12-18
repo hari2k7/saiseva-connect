@@ -53,6 +53,10 @@ export default async function DashboardPage() {
           <h2 className="text-lg font-semibold text-gray-900 group-hover:text-maroon mb-2">Build Report</h2>
           <p className="text-sm text-gray-500">Generate and export activity reports for your Samithi.</p>
         </Link>
+        <Link href="/dashboard/statistics" className="bg-white p-6 rounded-lg shadow-sm border border-gray-200 hover:border-maroon hover:shadow-md transition-all group">
+          <h2 className="text-lg font-semibold text-gray-900 group-hover:text-maroon mb-2">Statistics</h2>
+          <p className="text-sm text-gray-500">Your Samithi&apos;s numbers: totals, month by month, activity hours.</p>
+        </Link>
       </div>
     </div>
   );

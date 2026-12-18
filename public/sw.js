@@ -1,6 +1,6 @@
 // Bump this on every release that changes caching. Activating a new version deletes all old
 // caches, including the saved form page (it points at old JS files), so phones never mix versions.
-const CACHE_NAME = 'saiseva-cache-v8';
+const CACHE_NAME = 'saiseva-cache-v9';
 
 // The one page that must open without internet: the New Activity form.
 const OFFLINE_FORM = '/activities/new';

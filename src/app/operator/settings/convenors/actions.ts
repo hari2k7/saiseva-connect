@@ -4,20 +4,13 @@ import { revalidatePath } from "next/cache";
 import { requireSession } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { logError } from "@/lib/errors";
-
-// Accepts "98765 43210", "+91 98765-43210", "09876543210" etc.
-// Returns the 10-digit number, "" for blank, or null if invalid.
-function normalisePhone(raw: string): string | null {
-  const digits = raw.replace(/[\s\-()]/g, "").replace(/^\+?91(?=\d{10}$)/, "").replace(/^0(?=\d{10}$)/, "");
-  if (digits === "") return "";
-  return /^[6-9]\d{9}$/.test(digits) ? digits : null;
-}
+import { normalisePhone } from "@/lib/accounts";
 
 export async function updateConvenorAction(formData: FormData) {
   try {
     const session = await requireSession();
-    if (session.role !== "operator") {
-      return { success: false, error: "Only the operator can change convenor details." };
+    if (session.role !== "operator" && session.role !== "admin") {
+      return { success: false, error: "Only the operator or the admin can change convenor details." };
     }
 
     const userId = Number(formData.get("user_id"));

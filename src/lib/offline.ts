@@ -64,3 +64,9 @@ export async function removeQueuedActivity(id: number) {
     console.error("Failed to remove queued activity:", error);
   }
 }
+
+// Saves changes to a queued entry (e.g. after some of its offline photos were uploaded).
+export async function updateQueuedActivity(item: any) {
+  const db = await initDB();
+  return await db.put(STORE_NAME, item);
+}

@@ -74,7 +74,7 @@ INSERT INTO users (name, username, role, samithi_id) VALUES
 
 -- ---------- District Operator + Admin (no Samithi) ----------
 INSERT INTO users (name, username, role, samithi_id) VALUES
-  ('District Operator', 'operator', 'operator', NULL),
+  ('District President', 'operator', 'operator', NULL),
   ('Platform Admin', 'admin', 'admin', NULL);
 
 -- ============================================================

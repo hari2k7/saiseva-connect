@@ -135,12 +135,22 @@ export default function ActivityForm({ taxonomy, initialData, samithiId, initial
     return clientRefRef.current;
   }, []);
   const [photosBusy, setPhotosBusy] = useState(false);
+  // Photos taken without signal, still on the phone (PhotoPicker "waiting"). Saved with the entry
+  // in the offline queue; OfflineSync uploads them before sending the activity.
+  const waitingPhotosRef = useRef<Blob[]>([]);
+  const onWaitingChange = useCallback((blobs: Blob[]) => { waitingPhotosRef.current = blobs; }, []);
 
   const saveOffline = async (formData: FormData, status: string, note: string) => {
     const payload: Record<string, any> = Object.fromEntries(formData.entries());
     payload.status = status;
     // Remember which Samithi this was entered for, so a shared phone can't sync it under another one.
     payload.queued_samithi_id = String(samithiId);
+    // Photos still on the phone go with the entry (stored as bytes, which every phone browser keeps safely).
+    const waiting = waitingPhotosRef.current;
+    if (waiting.length > 0) {
+      payload.offline_photos = await Promise.all(waiting.map(async (b) => ({ type: b.type || "image/jpeg", data: await b.arrayBuffer() })));
+      note = `${note} ${waiting.length} ${waiting.length === 1 ? "photo is" : "photos are"} kept on this phone and will be sent with it.`;
+    }
     try {
       await queueActivitySubmission(payload);
       alert(note);
@@ -180,10 +190,31 @@ export default function ActivityForm({ taxonomy, initialData, samithiId, initial
       return;
     }
 
+    // Online, but some photos are still waiting on the phone (the signal dropped while choosing them):
+    // save the whole entry on the phone so those photos aren't lost; it sends itself when the signal is better.
+    if (!isEdit && !isOperator && waitingPhotosRef.current.length > 0) {
+      await saveOffline(formData, status, "Weak connection: saved on this phone.");
+      return;
+    }
+
     try {
-      const result = await saveActivityAction(status, formData);
+      let result: any = await saveActivityAction(status, formData);
+      // Same Samithi already has an activity of this type on this date: ask before saving another.
+      if (result && !result.success && Array.isArray(result.duplicate) && result.duplicate.length > 0) {
+        const typeName = taxonomy.activityTypes.find((t) => t.id.toString() === activityTypeId)?.name ?? "this type";
+        const date = String(formData.get("activity_date") || "").split("-").reverse().join("/");
+        const list = result.duplicate
+          .map((d: any) => `• ${d.location || "(no location)"}${d.by ? ` – ${d.by}` : ""}${d.status === "draft" ? " (draft)" : ""}`)
+          .join("\n");
+        const ok = window.confirm(
+          `An activity of this type on this date already exists for this Samithi:\n\n${typeName}, ${date}\n${list}\n\nIs this a different activity? Press OK to save it anyway, or Cancel to go back.`
+        );
+        if (!ok) return;
+        formData.set("confirm_duplicate", "1");
+        result = await saveActivityAction(status, formData);
+      }
       if (result && !result.success) {
-        setErrorMsg(result.error);
+        setErrorMsg(result.error || "Could not save. Please try again.");
       }
     } catch (err: any) {
       console.error("Action error:", err);
@@ -444,6 +475,7 @@ export default function ActivityForm({ taxonomy, initialData, samithiId, initial
           editId={initialData?.id ?? null}
           getRef={getClientRef}
           onBusyChange={setPhotosBusy}
+          onWaitingChange={onWaitingChange}
           forSamithiId={isOperator ? (chosenSamithi ? Number(chosenSamithi) : null) : undefined}
           onCountChange={setPhotoCount}
         />

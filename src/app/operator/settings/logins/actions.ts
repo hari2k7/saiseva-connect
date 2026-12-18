@@ -6,17 +6,7 @@ import { requireSession } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { makePassword } from "@/lib/passwords";
 import { logError } from "@/lib/errors";
-
-const MIN_PASSWORD_LENGTH = 6; // also in ResetPasswordButton.tsx
-const MAX_PASSWORD_LENGTH = 72; // bcrypt only uses the first 72 bytes
-
-// Checks a password the operator typed. Returns an error message, or null when it is fine.
-function checkCustomPassword(password: string): string | null {
-  if (password.length < MIN_PASSWORD_LENGTH) return `The password must be at least ${MIN_PASSWORD_LENGTH} characters.`;
-  if (Buffer.byteLength(password, "utf8") > MAX_PASSWORD_LENGTH) return `The password is too long (at most ${MAX_PASSWORD_LENGTH} characters).`;
-  if (password !== password.trim()) return "The password cannot start or end with a space.";
-  return null;
-}
+import { checkCustomPassword } from "@/lib/accounts";
 
 // Gives a Samithi account a new password and signs out every device using the old one.
 // With customPassword the operator's own choice is used, otherwise a random one is made.

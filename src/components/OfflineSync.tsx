@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { getQueuedActivities, removeQueuedActivity } from "@/lib/offline";
+import { getQueuedActivities, removeQueuedActivity, updateQueuedActivity } from "@/lib/offline";
+import { uploadPhoto } from "@/lib/photo-upload";
 
 // Only one sync at a time in this tab (online event, page load and page change can overlap).
 let syncInProgress = false;
@@ -103,10 +104,35 @@ export default function OfflineSync() {
 
       for (const item of queuedItems) {
         try {
+          // Photos taken offline: upload them first (into this entry's folder), then send the activity
+          // with their ids. Each uploaded photo is recorded in the queue at once, so a dropped signal
+          // halfway never uploads the same photo twice.
+          if (Array.isArray(item.offline_photos) && item.offline_photos.length > 0) {
+            const t = await fetch("/api/photos/ticket", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ ref: item.client_ref, samithiId: item.queued_samithi_id }),
+            });
+            if (t.status === 401) { loginNeeded++; continue; }
+            if (t.status === 403 || t.status === 409) { otherAccount++; continue; }
+            if (!t.ok) { failures++; continue; }
+            const { ticket } = await t.json();
+            let ids: string[] = [];
+            try { ids = JSON.parse(item.photo_ids || "[]"); } catch { ids = []; }
+            while (item.offline_photos.length > 0) {
+              const p = item.offline_photos[0];
+              const id = await uploadPhoto(new Blob([p.data], { type: p.type || "image/jpeg" }), ticket);
+              ids.push(id);
+              item.offline_photos = item.offline_photos.slice(1);
+              item.photo_ids = JSON.stringify(ids);
+              await updateQueuedActivity(item);
+            }
+          }
+          const { offline_photos: _photos, ...payload } = item;
           const res = await fetch("/api/activities/sync", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(item),
+            body: JSON.stringify(payload),
           });
 
           if (res.ok) {

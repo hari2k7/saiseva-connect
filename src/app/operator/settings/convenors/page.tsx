@@ -4,7 +4,7 @@ import ConvenorRow from "./ConvenorRow";
 
 export default async function ConvenorsPage() {
   const session = await requireSession();
-  const canEdit = session.role === "operator";
+  const canEdit = session.role === "operator" || session.role === "admin";
 
   const rows = await query(
     `SELECT s.id AS samithi_id, s.name AS samithi_name,
@@ -18,7 +18,7 @@ export default async function ConvenorsPage() {
   return (
     <div>
       {!canEdit && (
-        <p className="text-sm text-gray-500 mb-6">Only the operator can make changes.</p>
+        <p className="text-sm text-gray-500 mb-6">Only the operator or the admin can make changes.</p>
       )}
 
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 divide-y divide-gray-200">
